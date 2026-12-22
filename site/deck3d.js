@@ -7,21 +7,230 @@ const KEY_COUNT = COLS * ROWS;
 
 const KEY_SIZE = 0.68;
 const KEY_GAP = 0.14;
+const CAP_DEPTH = 0.19;
 const GRID_W = COLS * KEY_SIZE + (COLS - 1) * KEY_GAP;
 const GRID_H = ROWS * KEY_SIZE + (ROWS - 1) * KEY_GAP;
 
 const BODY_W = GRID_W + 0.64;
 const BODY_H = GRID_H + 0.72;
 const BODY_D = 0.42;
-const DECK_TILT_RAD = -0.54; // ~31 deg backward tilt on the 293V3 stand
+const DECK_TILT_RAD = -0.54;
 
 const TEX_SIZE = 256;
+
+const ACRYLIC_VERT = /* glsl */ `
+  varying vec3 vLocalPos;
+  varying vec3 vLocalNormal;
+  varying vec3 vLocalViewDir;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vLocalPos = position;
+    vLocalNormal = normalize(normal);
+
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+
+    // Camera position transformed into keycap local space for exact Snell refraction
+    vec3 localCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+    vLocalViewDir = normalize(localCam - position);
+
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+const ACRYLIC_FRAG = /* glsl */ `
+  uniform sampler2D uScreenTex;
+  uniform float uHover;
+  uniform float uKeySize;
+  uniform float uCapDepth;
+
+  varying vec3 vLocalPos;
+  varying vec3 vLocalNormal;
+  varying vec3 vLocalViewDir;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+
+  // Crisp studio softbox environment evaluated analytically for razor-sharp acrylic highlights
+  vec3 sampleStudioEnv(vec3 dir) {
+    vec3 d = normalize(dir);
+    vec3 col = mix(vec3(0.025, 0.032, 0.048), vec3(0.06, 0.075, 0.105), smoothstep(-0.3, 0.8, d.y));
+
+    // Main overhead rectangular softbox (tilted slightly to create diagonal sheen across keys)
+    if (d.y > 0.12) {
+      vec2 p = d.xz / max(d.y, 0.12);
+      // Rotate softbox slightly for natural product-photography reflection line
+      float c = 0.94;
+      float s = 0.34;
+      vec2 rp = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+      vec2 box = smoothstep(vec2(1.45, 0.55), vec2(0.85, 0.22), abs(rp - vec2(0.25, 0.48)));
+      float softbox = box.x * box.y;
+      col += vec3(1.55, 1.62, 1.78) * softbox;
+
+      // Secondary narrow key strip reflection
+      vec2 strip = smoothstep(vec2(1.9, 0.18), vec2(1.3, 0.04), abs(rp - vec2(-0.55, -0.55)));
+      col += vec3(0.85, 0.92, 1.15) * strip.x * strip.y;
+    }
+
+    // Cool left rim light strip (catches beveled acrylic edges)
+    float leftRim = pow(max(dot(d, normalize(vec3(-0.82, 0.44, 0.36))), 0.0), 28.0);
+    col += vec3(0.85, 1.15, 1.65) * leftRim * 1.4;
+
+    // Warm right-top key highlight
+    float rightKey = pow(max(dot(d, normalize(vec3(0.72, 0.56, 0.41))), 0.0), 42.0);
+    col += vec3(1.6, 1.45, 1.28) * rightKey * 1.3;
+
+    // Subtle cool lower bounce from desk
+    float bounce = pow(max(dot(d, normalize(vec3(0.0, -0.65, 0.76))), 0.0), 6.0);
+    col += vec3(0.07, 0.09, 0.13) * bounce;
+
+    return col;
+  }
+
+  // Sample the recessed LCD with internal total-reflection mirroring along the acrylic walls
+  vec3 sampleRefractedLcd(vec3 origin, vec3 rayDir, float lcdZ, float screenSpan, out float travelDist, out float edgeMask) {
+    float denom = max(-rayDir.z, 0.14);
+    travelDist = max((origin.z - lcdZ) / denom, 0.0);
+    vec2 hitXY = origin.xy + rayDir.xy * travelDist;
+
+    vec2 uv = hitXY / screenSpan + 0.5;
+
+    // Distance outside active LCD square [0,1]
+    vec2 outside = max(max(-uv, uv - 1.0), 0.0);
+    float outDist = length(outside);
+
+    // Internal reflection off acrylic side walls mirrors edge colors back into the bevel
+    vec2 mirroredUv = abs(fract(uv * 0.5 + 0.5) * 2.0 - 1.0);
+    vec2 clampedUv = clamp(uv, 0.008, 0.992);
+
+    vec3 directCol = texture2D(uScreenTex, clampedUv).rgb;
+    vec3 bounceCol = texture2D(uScreenTex, mix(clampedUv, mirroredUv, 0.55)).rgb;
+
+    // Inside the active LCD window: crisp image; outside on beveled walls: light-pipe color bleed
+    float activeWindow = 1.0 - smoothstep(0.0, 0.045, outDist);
+    float wallGlow = exp(-outDist * 4.2) * 0.72;
+
+    edgeMask = 1.0 - activeWindow;
+    vec3 housingDark = vec3(0.015, 0.019, 0.028);
+    return mix(housingDark + bounceCol * wallGlow, directCol, activeWindow);
+  }
+
+  void main() {
+    vec3 N = normalize(vLocalNormal);
+    vec3 V = normalize(vLocalViewDir);
+    vec3 Nw = normalize(vWorldNormal);
+    vec3 Vw = normalize(cameraPosition - vWorldPos);
+
+    // Optical thickness: LCD sits recessed inside the molded acrylic block with clean margin before bevels
+    float lcdZ = -uCapDepth * 0.33;
+    float screenSpan = uKeySize * 0.775;
+
+    // Slightly stronger refraction bend near the curved bevel shoulders for unmistakable acrylic distortion
+    float shoulder = 1.0 - clamp(N.z, 0.0, 1.0);
+    vec3 Nrefract = normalize(vec3(N.xy * (1.0 + shoulder * 0.35), max(N.z, 0.08)));
+
+    // Chromatic dispersion across PMMA acrylic IOR (1.482 - 1.512)
+    vec3 rayR = refract(-V, Nrefract, 1.0 / 1.480);
+    vec3 rayG = refract(-V, Nrefract, 1.0 / 1.496);
+    vec3 rayB = refract(-V, Nrefract, 1.0 / 1.516);
+
+    // Guard against total internal reflection on extreme grazing side faces
+    if (length(rayR) < 0.001) rayR = reflect(-V, N);
+    if (length(rayG) < 0.001) rayG = reflect(-V, N);
+    if (length(rayB) < 0.001) rayB = reflect(-V, N);
+
+    float distR, distG, distB;
+    float edgeR, edgeG, edgeB;
+
+    vec3 colR = sampleRefractedLcd(vLocalPos, rayR, lcdZ, screenSpan, distR, edgeR);
+    vec3 colG = sampleRefractedLcd(vLocalPos, rayG, lcdZ, screenSpan, distG, edgeG);
+    vec3 colB = sampleRefractedLcd(vLocalPos, rayB, lcdZ, screenSpan, distB, edgeB);
+
+    // Subtle dispersion mostly visible along the curved acrylic bevels, keeping center text razor-sharp
+    float dispStrength = smoothstep(0.06, 0.55, shoulder);
+    vec3 centerSharp = colG;
+    vec3 dispersed = vec3(colR.r, colG.g, colB.b);
+    vec3 transmitted = mix(centerSharp, dispersed, dispStrength * 0.85);
+
+    // Beer-Lambert optical acrylic absorption (subtle cool glass tint at thick grazing paths)
+    vec3 absorption = exp(-distG * vec3(0.55, 0.42, 0.28));
+    transmitted *= absorption;
+
+    // Slight IPS backlight lift + hover feedback
+    float backlight = 1.08 + uHover * 0.16;
+    transmitted *= backlight;
+
+    // Subtle dark vignette at the very bottom skirt of the side walls
+    float skirtShade = smoothstep(-uCapDepth * 0.52, -uCapDepth * 0.12, vLocalPos.z);
+    transmitted *= mix(0.32, 1.0, skirtShade);
+
+    // Physical Schlick Fresnel for PMMA acrylic (F0 = 0.04)
+    float NdotV = max(dot(Nw, Vw), 0.0);
+    float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 4.6);
+
+    // Crisp studio reflection off the pillowed acrylic surface and rounded bevels
+    vec3 Rw = reflect(-Vw, Nw);
+    vec3 envRefl = sampleStudioEnv(Rw);
+
+    // Sharp micro-bevel specular highlight from key & rim lights
+    vec3 keyDir = normalize(vec3(3.8, 6.2, 4.8) - vWorldPos);
+    vec3 rimDir = normalize(vec3(-4.6, 3.8, -2.8) - vWorldPos);
+    vec3 Hkey = normalize(keyDir + Vw);
+    vec3 Hrim = normalize(rimDir + Vw);
+
+    float specTight = pow(max(dot(Nw, Hkey), 0.0), 190.0) * 1.45;
+    float specBroad = pow(max(dot(Nw, Hkey), 0.0), 28.0) * 0.14;
+    float specRim = pow(max(dot(Nw, Hrim), 0.0), 90.0) * 0.65;
+
+    // Thin bright internal edge-catch line along the molded acrylic shoulder
+    float bevelBand = smoothstep(0.18, 0.58, shoulder) * smoothstep(0.96, 0.62, shoulder);
+    vec3 acrylicEdgeCatch = vec3(0.42, 0.52, 0.68) * bevelBand * (0.22 + 0.45 * fresnel);
+
+    // Combine transmitted backlit LCD + Fresnel reflections + specular highlights
+    vec3 finalCol = transmitted * (1.0 - fresnel * 0.46)
+      + envRefl * (0.045 + fresnel * 0.92)
+      + vec3(1.0, 0.97, 0.94) * (specTight * 1.15 + specBroad * 0.75)
+      + vec3(0.72, 0.85, 1.0) * specRim
+      + acrylicEdgeCatch;
+
+    gl_FragColor = vec4(finalCol, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+function createPillowedKeycapGeometry(size, depth) {
+  const geo = new RoundedBoxGeometry(size, size, depth, 8, 0.082);
+  const pos = geo.attributes.position;
+  const half = size * 0.5;
+  const halfD = depth * 0.5;
+
+  // Gently dome the front face like a real molded acrylic keycap so reflections roll organically
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    if (z > 0) {
+      const nx = x / half;
+      const ny = y / half;
+      const r2 = Math.min(nx * nx + ny * ny, 1.4);
+      const frontWeight = Math.min(z / halfD, 1.0);
+      const dome = Math.max(0, 1.0 - r2 * 0.72) * 0.024 * frontWeight * frontWeight;
+      pos.setZ(i, z + dome);
+    }
+  }
+
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
 
 function createDarkStudioEnvironment(renderer) {
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x06080c);
 
-  // Overhead main softbox (gives crisp diagonal specular sheen across glass keycaps)
   const topBox = new THREE.Mesh(
     new THREE.PlaneGeometry(14, 5),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.5, 2.7), side: THREE.DoubleSide }),
@@ -31,7 +240,6 @@ function createDarkStudioEnvironment(renderer) {
   topBox.rotation.z = -0.22;
   envScene.add(topBox);
 
-  // Left cool rim strip (catches left-side keycap bevels and bezel chamfer)
   const leftStrip = new THREE.Mesh(
     new THREE.PlaneGeometry(3, 12),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1.5, 2.2), side: THREE.DoubleSide }),
@@ -40,7 +248,6 @@ function createDarkStudioEnvironment(renderer) {
   leftStrip.rotation.y = Math.PI / 2.3;
   envScene.add(leftStrip);
 
-  // Right warm accent strip (subtle reflection on right edge of glass caps)
   const rightStrip = new THREE.Mesh(
     new THREE.PlaneGeometry(2.5, 10),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 1.2), side: THREE.DoubleSide }),
@@ -110,7 +317,7 @@ export function createDeck3D(container, options = {}) {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
@@ -125,7 +332,6 @@ export function createDeck3D(container, options = {}) {
   const lookTarget = new THREE.Vector3(0, -0.14, 0);
   camera.lookAt(lookTarget);
 
-  // Studio lighting
   const ambient = new THREE.AmbientLight(0xcbd5e1, 0.35);
   scene.add(ambient);
 
@@ -150,7 +356,6 @@ export function createDeck3D(container, options = {}) {
   frontFill.position.set(0.4, -1.2, 4.5);
   scene.add(frontFill);
 
-  // Desk contact shadow plane
   const deskGeo = new THREE.PlaneGeometry(20, 20);
   const deskMat = new THREE.ShadowMaterial({ opacity: 0.55 });
   const desk = new THREE.Mesh(deskGeo, deskMat);
@@ -159,17 +364,14 @@ export function createDeck3D(container, options = {}) {
   desk.receiveShadow = true;
   scene.add(desk);
 
-  // Root orbit group
   const deckRig = new THREE.Group();
   scene.add(deckRig);
 
-  // Angled 293V3 enclosure group
   const bodyGroup = new THREE.Group();
   bodyGroup.rotation.x = DECK_TILT_RAD;
   bodyGroup.position.set(0, 0.12, 0.12);
   deckRig.add(bodyGroup);
 
-  // Materials
   const chassisMat = new THREE.MeshStandardMaterial({
     color: 0x161a23,
     roughness: 0.5,
@@ -183,8 +385,8 @@ export function createDeck3D(container, options = {}) {
   });
 
   const recessMat = new THREE.MeshStandardMaterial({
-    color: 0x06080c,
-    roughness: 0.78,
+    color: 0x05070a,
+    roughness: 0.82,
     metalness: 0.08,
   });
 
@@ -194,59 +396,27 @@ export function createDeck3D(container, options = {}) {
     metalness: 0.22,
   });
 
-  // Crystal-clear PBR glass keycap: optical clearcoat + dark-studio specular bevels
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe8f1ff,
-    transparent: true,
-    opacity: 0.17,
-    ior: 1.52,
-    reflectivity: 1.0,
-    roughness: 0.04,
-    metalness: 0.04,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.025,
-    envMapIntensity: 2.35,
-    specularIntensity: 1.0,
-    depthWrite: false,
-  });
-
-  // Subtle side-wall edge refraction ring inside each glass cap
-  const glassRimMat = new THREE.MeshPhysicalMaterial({
-    color: 0x94a3b8,
-    transparent: true,
-    opacity: 0.22,
-    roughness: 0.12,
-    metalness: 0.15,
-    clearcoat: 1.0,
-    depthWrite: false,
-  });
-
-  // Main rounded enclosure
   const chassisGeo = new RoundedBoxGeometry(BODY_W, BODY_H, BODY_D, 5, 0.14);
   const chassis = new THREE.Mesh(chassisGeo, chassisMat);
   chassis.castShadow = true;
   chassis.receiveShadow = true;
   bodyGroup.add(chassis);
 
-  // Subtle metallic front chamfer ring
   const lipGeo = new RoundedBoxGeometry(BODY_W - 0.1, BODY_H - 0.1, 0.06, 4, 0.11);
   const lip = new THREE.Mesh(lipGeo, bezelLipMat);
   lip.position.z = BODY_D / 2 - 0.015;
   bodyGroup.add(lip);
 
-  // Dark recessed key deck bed
   const bedGeo = new RoundedBoxGeometry(GRID_W + 0.18, GRID_H + 0.18, 0.08, 3, 0.06);
   const bed = new THREE.Mesh(bedGeo, recessMat);
   bed.position.set(0, 0.04, BODY_D / 2 + 0.004);
   bodyGroup.add(bed);
 
-  // Subtle bottom chin accent bar (293V3 front trim)
   const chinGeo = new RoundedBoxGeometry(0.92, 0.03, 0.02, 2, 0.01);
   const chin = new THREE.Mesh(chinGeo, bezelLipMat);
   chin.position.set(0, -BODY_H / 2 + 0.16, BODY_D / 2 + 0.014);
   bodyGroup.add(chin);
 
-  // Detachable angled rear stand (world-aligned below the tilted body)
   const standGroup = new THREE.Group();
   deckRig.add(standGroup);
 
@@ -265,14 +435,9 @@ export function createDeck3D(container, options = {}) {
   standSpine.receiveShadow = true;
   standGroup.add(standSpine);
 
-  // Shared key geometries
-  const wellGeo = new RoundedBoxGeometry(KEY_SIZE + 0.045, KEY_SIZE + 0.045, 0.05, 2, 0.04);
-  const skirtGeo = new RoundedBoxGeometry(KEY_SIZE - 0.035, KEY_SIZE - 0.035, 0.12, 3, 0.05);
-  const screenGeo = new THREE.PlaneGeometry(KEY_SIZE - 0.075, KEY_SIZE - 0.075);
-  const capGeo = new RoundedBoxGeometry(KEY_SIZE, KEY_SIZE, 0.15, 5, 0.072);
-  const rimBoxGeo = new THREE.BoxGeometry(KEY_SIZE - 0.04, KEY_SIZE - 0.04, 0.09);
-  const rimGeo = new THREE.EdgesGeometry(rimBoxGeo);
-  rimBoxGeo.dispose();
+  const wellGeo = new RoundedBoxGeometry(KEY_SIZE + 0.05, KEY_SIZE + 0.05, 0.05, 2, 0.04);
+  const skirtGeo = new RoundedBoxGeometry(KEY_SIZE - 0.04, KEY_SIZE - 0.04, 0.1, 3, 0.045);
+  const capGeo = createPillowedKeycapGeometry(KEY_SIZE, CAP_DEPTH);
 
   const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
   const keys = [];
@@ -284,44 +449,36 @@ export function createDeck3D(container, options = {}) {
     const x = -GRID_W / 2 + KEY_SIZE / 2 + col * (KEY_SIZE + KEY_GAP);
     const y = GRID_H / 2 - KEY_SIZE / 2 - row * (KEY_SIZE + KEY_GAP) + 0.04;
 
-    // Stationary well pocket
     const well = new THREE.Mesh(wellGeo, recessMat);
     well.position.set(x, y, BODY_D / 2 + 0.02);
     bodyGroup.add(well);
 
-    // Moving key assembly
     const keyGroup = new THREE.Group();
-    const restZ = BODY_D / 2 + 0.08;
+    const restZ = BODY_D / 2 + 0.09;
     keyGroup.position.set(x, y, restZ);
     bodyGroup.add(keyGroup);
 
     const skirt = new THREE.Mesh(skirtGeo, chassisMat);
-    skirt.position.z = -0.025;
+    skirt.position.z = -0.055;
     keyGroup.add(skirt);
 
     const { canvas, ctx, texture } = createKeyTexture();
     texture.anisotropy = maxAnisotropy;
 
-    const screenMat = new THREE.MeshStandardMaterial({
-      map: texture,
-      emissive: 0xffffff,
-      emissiveMap: texture,
-      emissiveIntensity: 1.05,
-      roughness: 0.28,
-      metalness: 0.0,
+    const capMat = new THREE.ShaderMaterial({
+      vertexShader: ACRYLIC_VERT,
+      fragmentShader: ACRYLIC_FRAG,
+      uniforms: {
+        uScreenTex: { value: texture },
+        uHover: { value: 0 },
+        uKeySize: { value: KEY_SIZE },
+        uCapDepth: { value: CAP_DEPTH },
+      },
     });
 
-    const screen = new THREE.Mesh(screenGeo, screenMat);
-    screen.position.z = 0.04;
-    keyGroup.add(screen);
-
-    const rim = new THREE.LineSegments(rimGeo, glassRimMat);
-    rim.position.z = 0.08;
-    keyGroup.add(rim);
-
-    const cap = new THREE.Mesh(capGeo, glassMat);
-    cap.position.z = 0.095;
-    cap.renderOrder = 2;
+    const cap = new THREE.Mesh(capGeo, capMat);
+    cap.position.z = 0.065;
+    cap.castShadow = true;
     cap.userData.keyIndex = i;
     keyGroup.add(cap);
 
@@ -332,10 +489,11 @@ export function createDeck3D(container, options = {}) {
       restZ,
       depth: 0,
       targetDepth: 0,
+      hover: 0,
       canvas,
       ctx,
       texture,
-      screenMat,
+      capMat,
       lastSvg: '',
       token: 0,
     });
@@ -345,7 +503,6 @@ export function createDeck3D(container, options = {}) {
   let disposed = false;
   let animFrameId = 0;
 
-  // Orbit & pointer state
   let targetYaw = -0.22;
   let targetPitch = 0.02;
   let currentYaw = targetYaw;
@@ -379,7 +536,7 @@ export function createDeck3D(container, options = {}) {
   function triggerKeyPress(index) {
     const key = keys[index];
     if (!key) return;
-    key.targetDepth = 0.072;
+    key.targetDepth = 0.075;
     setTimeout(() => {
       if (!disposed) key.targetDepth = 0;
     }, 135);
@@ -502,9 +659,9 @@ export function createDeck3D(container, options = {}) {
       key.depth += (key.targetDepth - key.depth) * keyDamp;
       key.group.position.z = key.restZ - key.depth;
 
-      const targetEmissive = hoveredKey === i ? 1.25 : 1.04;
-      key.screenMat.emissiveIntensity +=
-        (targetEmissive - key.screenMat.emissiveIntensity) * keyDamp;
+      const targetHover = hoveredKey === i ? 1 : 0;
+      key.hover += (targetHover - key.hover) * keyDamp;
+      key.capMat.uniforms.uHover.value = key.hover;
     }
 
     renderer.render(scene, camera);
@@ -545,7 +702,7 @@ export function createDeck3D(container, options = {}) {
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
       for (const k of keys) {
         k.texture.dispose();
-        k.screenMat.dispose();
+        k.capMat.dispose();
       }
       for (const geo of [
         deskGeo,
@@ -557,21 +714,11 @@ export function createDeck3D(container, options = {}) {
         standSpineGeo,
         wellGeo,
         skirtGeo,
-        screenGeo,
         capGeo,
-        rimGeo,
       ]) {
         geo.dispose();
       }
-      for (const mat of [
-        deskMat,
-        chassisMat,
-        bezelLipMat,
-        recessMat,
-        standMat,
-        glassMat,
-        glassRimMat,
-      ]) {
+      for (const mat of [deskMat, chassisMat, bezelLipMat, recessMat, standMat]) {
         mat.dispose();
       }
       envTex.dispose();
