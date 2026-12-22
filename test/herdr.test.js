@@ -1,10 +1,15 @@
 import { expect, test } from 'vitest';
 import {
+  createWorktree,
   fetchAgents,
+  fetchSnapshot,
   focusAgent,
   normalizeStatus,
   parseSnapshot,
+  parseSnapshotState,
   sortAgents,
+  splitPane,
+  tokenizeCommand,
 } from '../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr.js';
 
 test('normalizeStatus maps herdr agent statuses into WAIT, DONE, RUN, IDLE, ERR', () => {
@@ -118,4 +123,217 @@ test('focusAgent calls herdr agent focus <paneId> and returns boolean', async ()
     throw new Error('boom');
   };
   expect(await focusAgent('w4:p1', failExec)).toBe(false);
+});
+
+test('parseSnapshotState extracts focused pane, cwd, workspace label, and git status', () => {
+  const sample = JSON.stringify({
+    result: {
+      snapshot: {
+        focused_pane_id: 'w2:p3',
+        focused_tab_id: 'w2:t1',
+        focused_workspace_id: 'w2',
+        workspaces: [
+          {
+            workspace_id: 'w1',
+            label: 'other',
+            worktree: null,
+          },
+          {
+            workspace_id: 'w2',
+            label: 'streamdock-herdr',
+            worktree: { repo_name: 'streamdock-herdr', repo_root: '/Users/hpost/Code/streamdock-herdr' },
+          },
+        ],
+        panes: [
+          {
+            pane_id: 'w2:p3',
+            workspace_id: 'w2',
+            tab_id: 'w2:t1',
+            cwd: '/Users/hpost/Code/streamdock-herdr',
+            foreground_cwd: '/Users/hpost/Code/streamdock-herdr/site',
+          },
+        ],
+        agents: [],
+      },
+    },
+  });
+
+  const state = parseSnapshotState(sample);
+  expect(state.agents).toEqual([]);
+  expect(state.focus).toEqual({
+    paneId: 'w2:p3',
+    workspaceId: 'w2',
+    tabId: 'w2:t1',
+    cwd: '/Users/hpost/Code/streamdock-herdr/site',
+    workspaceLabel: 'streamdock-herdr',
+    isGitRepo: true,
+  });
+});
+
+test('parseSnapshotState falls back workspaceLabel to repo_name then workspace_id and handles unfocused snapshot', () => {
+  const fallbackSample = JSON.stringify({
+    result: {
+      snapshot: {
+        focused_workspace_id: 'w9',
+        workspaces: [
+          { workspace_id: 'w9', label: '', worktree: { repo_name: 'a&b-repo' } },
+        ],
+        panes: [],
+        agents: [],
+      },
+    },
+  });
+  expect(parseSnapshotState(fallbackSample).focus).toEqual({
+    paneId: '',
+    workspaceId: 'w9',
+    tabId: '',
+    cwd: '',
+    workspaceLabel: 'a&b-repo',
+    isGitRepo: true,
+  });
+
+  const idFallbackSample = JSON.stringify({
+    result: {
+      snapshot: {
+        focused_workspace_id: 'w7',
+        workspaces: [{ workspace_id: 'w7', label: '', worktree: null }],
+        panes: [],
+        agents: [],
+      },
+    },
+  });
+  expect(parseSnapshotState(idFallbackSample).focus.workspaceLabel).toBe('w7');
+  expect(parseSnapshotState(idFallbackSample).focus.isGitRepo).toBe(false);
+
+  const emptySample = JSON.stringify({ result: { snapshot: { agents: [] } } });
+  expect(parseSnapshotState(emptySample).focus).toBeNull();
+});
+
+test('fetchSnapshot returns sorted agents and focus, or null on failure', async () => {
+  const okExec = async () => ({
+    stdout: JSON.stringify({
+      result: {
+        snapshot: {
+          focused_pane_id: 'w1:p1',
+          focused_workspace_id: 'w1',
+          workspaces: [{ workspace_id: 'w1', label: 'herdr' }],
+          panes: [{ pane_id: 'w1:p1', cwd: '/tmp/herdr' }],
+          agents: [
+            { pane_id: 'w1:p2', agent: 'omp', agent_status: 'idle', state_change_seq: 1 },
+            { pane_id: 'w1:p1', agent: 'claude', agent_status: 'waiting', state_change_seq: 2 },
+          ],
+        },
+      },
+    }),
+  });
+  const snap = await fetchSnapshot(okExec);
+  expect(snap.agents.map((a) => a.paneId)).toEqual(['w1:p1', 'w1:p2']);
+  expect(snap.focus.workspaceLabel).toBe('herdr');
+
+  const failExec = async () => {
+    throw new Error('offline');
+  };
+  expect(await fetchSnapshot(failExec)).toBeNull();
+});
+
+test('tokenizeCommand handles plain args, quotes, escapes, and blank input', () => {
+  expect(tokenizeCommand('hunk diff --watch --wrap')).toEqual([
+    'hunk',
+    'diff',
+    '--watch',
+    '--wrap',
+  ]);
+  expect(tokenizeCommand('hunk diff --theme "dark plus" --title \'my diff\'')).toEqual([
+    'hunk',
+    'diff',
+    '--theme',
+    'dark plus',
+    '--title',
+    'my diff',
+  ]);
+  expect(tokenizeCommand('echo hello\\ world')).toEqual(['echo', 'hello world']);
+  expect(tokenizeCommand('   ')).toEqual([]);
+  expect(tokenizeCommand('')).toEqual([]);
+});
+
+test('splitPane splits pane with cwd and optional chained pane run command', async () => {
+  const calls = [];
+  const execFn = async (_bin, args) => {
+    calls.push(args);
+    if (args[1] === 'split') {
+      return { stdout: JSON.stringify({ result: { pane: { pane_id: 'w2:p9' } } }) };
+    }
+    return { stdout: '{}' };
+  };
+
+  const res = await splitPane(
+    {
+      paneId: 'w2:p1',
+      direction: 'right',
+      cwd: '/Users/hpost/Code/streamdock-herdr',
+      focus: true,
+      command: 'hunk diff --watch --wrap',
+    },
+    execFn,
+  );
+  expect(res).toEqual({ ok: true, paneId: 'w2:p9' });
+  expect(calls).toEqual([
+    ['pane', 'split', 'w2:p1', '--direction', 'right', '--cwd', '/Users/hpost/Code/streamdock-herdr', '--focus'],
+    ['pane', 'run', 'w2:p9', 'hunk', 'diff', '--watch', '--wrap'],
+  ]);
+
+  // Blank command skips pane run and respects --no-focus
+  calls.length = 0;
+  const plainRes = await splitPane(
+    { paneId: 'w2:p1', direction: 'down', focus: false, command: '   ' },
+    execFn,
+  );
+  expect(plainRes).toEqual({ ok: true, paneId: 'w2:p9' });
+  expect(calls).toEqual([['pane', 'split', 'w2:p1', '--direction', 'down', '--no-focus']]);
+});
+
+test('splitPane returns ok:false when pane run fails or split yields no pane_id', async () => {
+  const runFailsExec = async (_bin, args) => {
+    if (args[1] === 'split') {
+      return { stdout: JSON.stringify({ result: { pane: { pane_id: 'w2:p9' } } }) };
+    }
+    throw new Error('command not found');
+  };
+  const runRes = await splitPane(
+    { paneId: 'w2:p1', direction: 'right', command: 'hunk diff --watch --wrap' },
+    runFailsExec,
+  );
+  expect(runRes.ok).toBe(false);
+
+  const missingIdExec = async () => ({ stdout: JSON.stringify({ result: {} }) });
+  const missingRes = await splitPane(
+    { paneId: 'w2:p1', direction: 'right', command: 'hunk diff' },
+    missingIdExec,
+  );
+  expect(missingRes.ok).toBe(false);
+});
+
+test('createWorktree calls herdr worktree create with workspace, base, focus, and error handling', async () => {
+  const calls = [];
+  const okExec = async (_bin, args) => {
+    calls.push(args);
+    return { stdout: JSON.stringify({ result: { workspace: { workspace_id: 'w10' } } }) };
+  };
+
+  const res = await createWorktree(
+    { workspaceId: 'w2', base: 'main', focus: true },
+    okExec,
+  );
+  expect(res).toEqual({ ok: true, workspaceId: 'w10' });
+  expect(calls[0]).toEqual(['worktree', 'create', '--workspace', 'w2', '--base', 'main', '--focus']);
+
+  calls.length = 0;
+  await createWorktree({ cwd: '/tmp/repo', focus: false }, okExec);
+  expect(calls[0]).toEqual(['worktree', 'create', '--cwd', '/tmp/repo', '--no-focus']);
+
+  const failExec = async () => {
+    throw new Error('not a git repository');
+  };
+  const failRes = await createWorktree({ workspaceId: 'w2' }, failExec);
+  expect(failRes.ok).toBe(false);
 });

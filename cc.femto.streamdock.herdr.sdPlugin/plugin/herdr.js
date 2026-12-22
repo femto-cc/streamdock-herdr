@@ -49,11 +49,11 @@ function projectFromCwd(cwd, fallbackCwd) {
   return path.basename(cleaned) || 'herdr';
 }
 
-function parseSnapshot(jsonText) {
+function parseSnapshotState(jsonText) {
   const parsed = JSON.parse(jsonText);
-  const rawAgents = parsed?.result?.snapshot?.agents;
-  if (!Array.isArray(rawAgents)) return [];
-  return rawAgents.map((item) => ({
+  const snapshot = parsed?.result?.snapshot || {};
+  const rawAgents = Array.isArray(snapshot.agents) ? snapshot.agents : [];
+  const agents = rawAgents.map((item) => ({
     paneId: String(item.pane_id || ''),
     workspaceId: String(item.workspace_id || ''),
     tabId: String(item.tab_id || ''),
@@ -65,6 +65,42 @@ function parseSnapshot(jsonText) {
     stateChangeSeq: Number(item.state_change_seq || 0),
     completionSeq: Number(item.completion_seq || 0),
   }));
+
+  const focusedPaneId = String(snapshot.focused_pane_id || '');
+  const focusedWorkspaceId = String(snapshot.focused_workspace_id || '');
+  const focusedTabId = String(snapshot.focused_tab_id || '');
+
+  if (!focusedPaneId && !focusedWorkspaceId) {
+    return { agents, focus: null };
+  }
+
+  const panes = Array.isArray(snapshot.panes) ? snapshot.panes : [];
+  const workspaces = Array.isArray(snapshot.workspaces) ? snapshot.workspaces : [];
+  const pane = panes.find((p) => String(p.pane_id || '') === focusedPaneId) || null;
+  const resolvedWorkspaceId = focusedWorkspaceId || String(pane?.workspace_id || '');
+  const workspace =
+    workspaces.find((w) => String(w.workspace_id || '') === resolvedWorkspaceId) || null;
+
+  const cwd = String(pane?.foreground_cwd || pane?.cwd || '');
+  const workspaceLabel = String(
+    workspace?.label || workspace?.worktree?.repo_name || resolvedWorkspaceId || '',
+  );
+
+  return {
+    agents,
+    focus: {
+      paneId: focusedPaneId,
+      workspaceId: resolvedWorkspaceId,
+      tabId: focusedTabId || String(pane?.tab_id || ''),
+      cwd,
+      workspaceLabel,
+      isGitRepo: Boolean(workspace?.worktree),
+    },
+  };
+}
+
+function parseSnapshot(jsonText) {
+  return parseSnapshotState(jsonText).agents;
 }
 
 function sortAgents(agents) {
@@ -84,16 +120,25 @@ function sortAgents(agents) {
   });
 }
 
-async function fetchAgents(execFn = execFileAsync) {
+async function fetchSnapshot(execFn = execFileAsync) {
   try {
     const { stdout } = await execFn(resolveHerdrBin(), ['api', 'snapshot'], {
       timeout: 2000,
       maxBuffer: 4 * 1024 * 1024,
     });
-    return sortAgents(parseSnapshot(stdout));
+    const { agents, focus } = parseSnapshotState(stdout);
+    return {
+      agents: sortAgents(agents),
+      focus,
+    };
   } catch {
     return null;
   }
+}
+
+async function fetchAgents(execFn = execFileAsync) {
+  const snapshot = await fetchSnapshot(execFn);
+  return snapshot ? snapshot.agents : null;
 }
 
 async function focusAgent(paneId, execFn = execFileAsync) {
@@ -106,11 +151,116 @@ async function focusAgent(paneId, execFn = execFileAsync) {
   }
 }
 
+function tokenizeCommand(commandStr) {
+  const input = String(commandStr || '').trim();
+  if (!input) return [];
+  const tokens = [];
+  let current = '';
+  let quote = null;
+  let escaping = false;
+
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (escaping) {
+      current += ch;
+      escaping = false;
+      continue;
+    }
+    if (ch === '\\' && quote !== "'") {
+      escaping = true;
+      continue;
+    }
+    if (quote) {
+      if (ch === quote) {
+        quote = null;
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (current.length > 0) {
+        tokens.push(current);
+        current = '';
+      }
+      continue;
+    }
+    current += ch;
+  }
+
+  if (escaping) current += '\\';
+  if (current.length > 0) tokens.push(current);
+  return tokens;
+}
+
+async function splitPane(
+  { paneId = '', direction = 'right', cwd = '', focus = true, command = '' } = {},
+  execFn = execFileAsync,
+) {
+  const dir = direction === 'down' ? 'down' : 'right';
+  const args = ['pane', 'split'];
+  if (paneId) args.push(String(paneId));
+  args.push('--direction', dir);
+  if (cwd) args.push('--cwd', String(cwd));
+  args.push(focus ? '--focus' : '--no-focus');
+
+  try {
+    const { stdout } = await execFn(resolveHerdrBin(), args, { timeout: 4000 });
+    const parsed = JSON.parse(stdout || '{}');
+    const newPaneId = String(parsed?.result?.pane?.pane_id || '');
+    const tokens = tokenizeCommand(command);
+
+    if (tokens.length > 0) {
+      if (!newPaneId) {
+        return { ok: false, error: 'pane split did not return a pane_id' };
+      }
+      await execFn(resolveHerdrBin(), ['pane', 'run', newPaneId, ...tokens], { timeout: 4000 });
+    }
+
+    return { ok: true, paneId: newPaneId };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'split failed' };
+  }
+}
+
+async function createWorktree(
+  { workspaceId = '', cwd = '', base = '', focus = true } = {},
+  execFn = execFileAsync,
+) {
+  const args = ['worktree', 'create'];
+  if (workspaceId) {
+    args.push('--workspace', String(workspaceId));
+  } else if (cwd) {
+    args.push('--cwd', String(cwd));
+  }
+  const trimmedBase = String(base || '').trim();
+  if (trimmedBase) args.push('--base', trimmedBase);
+  args.push(focus ? '--focus' : '--no-focus');
+
+  try {
+    const { stdout } = await execFn(resolveHerdrBin(), args, { timeout: 10000 });
+    const parsed = JSON.parse(stdout || '{}');
+    const createdWorkspaceId = String(parsed?.result?.workspace?.workspace_id || '');
+    return { ok: true, workspaceId: createdWorkspaceId };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'worktree create failed' };
+  }
+}
+
 module.exports = {
   normalizeStatus,
   parseSnapshot,
+  parseSnapshotState,
   sortAgents,
+  fetchSnapshot,
   fetchAgents,
   focusAgent,
+  tokenizeCommand,
+  splitPane,
+  createWorktree,
   resolveHerdrBin,
 };
