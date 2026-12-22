@@ -1,5 +1,10 @@
 const WebSocket = require('ws');
-const { fetchAgents: defaultFetchAgents, focusAgent: defaultFocusAgent } = require('./herdr');
+const {
+  fetchSnapshot: defaultFetchSnapshot,
+  focusAgent: defaultFocusAgent,
+  splitPane: defaultSplitPane,
+  createWorktree: defaultCreateWorktree,
+} = require('./herdr');
 const { createSlotManager } = require('./slots');
 const {
   DEFAULT_STYLE,
@@ -8,6 +13,8 @@ const {
   renderTileDataUri,
   renderSummaryKey,
   renderSummaryDataUri,
+  renderWorkflowKey,
+  renderWorkflowDataUri,
 } = require('./render');
 
 const POLL_INTERVAL_MS = 750;
@@ -15,8 +22,12 @@ const ACTION_SLOT = 'cc.femto.streamdock.herdr.slot';
 const ACTION_TRIAGE = 'cc.femto.streamdock.herdr.triage';
 const ACTION_OVERFLOW = 'cc.femto.streamdock.herdr.overflow';
 const ACTION_SUMMARY = 'cc.femto.streamdock.herdr.summary';
+const ACTION_SPLIT = 'cc.femto.streamdock.herdr.split';
+const ACTION_WORKTREE = 'cc.femto.streamdock.herdr.worktree';
+const HUNK_DIFF_COMMAND = 'hunk diff --watch --wrap';
 const DEFAULT_LONG_PRESS_MS = 450;
 const DEFAULT_DOUBLE_PRESS_MS = 300;
+const DEFAULT_FEEDBACK_MS = 900;
 
 function parseCliArgs(argv) {
   const out = {};
@@ -31,10 +42,44 @@ function parseCliArgs(argv) {
 }
 
 function resolveAction(action) {
-  if (action === ACTION_TRIAGE || action === ACTION_OVERFLOW || action === ACTION_SUMMARY) {
+  if (
+    action === ACTION_TRIAGE ||
+    action === ACTION_OVERFLOW ||
+    action === ACTION_SUMMARY ||
+    action === ACTION_SPLIT ||
+    action === ACTION_WORKTREE
+  ) {
     return action;
   }
   return ACTION_SLOT;
+}
+
+function normalizeSplitSettings(settings) {
+  const s = settings && typeof settings === 'object' ? settings : {};
+  const direction = s.direction === 'down' ? 'down' : 'right';
+  const preset = s.preset === 'hunk' || s.preset === 'custom' ? s.preset : 'shell';
+  const customCommand = String(s.command || '').trim();
+  const effectiveCommand =
+    preset === 'hunk' ? HUNK_DIFF_COMMAND : preset === 'custom' ? customCommand : '';
+  const focus = s.focus !== false;
+  const label = String(s.label || '').trim();
+  return {
+    kind: 'split',
+    direction,
+    preset,
+    command: effectiveCommand,
+    focus,
+    label,
+  };
+}
+
+function normalizeWorktreeSettings(settings) {
+  const s = settings && typeof settings === 'object' ? settings : {};
+  return {
+    kind: 'worktree',
+    base: String(s.base || '').trim(),
+    focus: s.focus !== false,
+  };
 }
 
 function getTriageAgents(agents) {
@@ -58,18 +103,52 @@ function getFleetCounts(agents) {
 
 function createPluginController({
   send,
-  fetchAgents = defaultFetchAgents,
+  fetchAgents,
+  fetchSnapshot,
   focusAgent = defaultFocusAgent,
+  splitPane = defaultSplitPane,
+  createWorktree = defaultCreateWorktree,
   longPressMs = DEFAULT_LONG_PRESS_MS,
   doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
+  feedbackMs = DEFAULT_FEEDBACK_MS,
 }) {
+  const loadSnapshot =
+    fetchSnapshot ||
+    (fetchAgents
+      ? async () => {
+          const agents = await fetchAgents();
+          return agents === null ? null : { agents, focus: null };
+        }
+      : defaultFetchSnapshot);
   const slots = createSlotManager();
   const actionsByContext = new Map();
+  const settingsByContext = new Map();
+  const feedbackByContext = new Map();
   const overflowStateByContext = new Map();
   const lastRenderKey = new Map();
   let lastAgents = null;
+  let lastFocus = null;
   let offline = false;
   let tileStyle = DEFAULT_STYLE;
+
+  function clearFeedbackTimer(context) {
+    const entry = feedbackByContext.get(context);
+    if (entry?.timer) clearTimeout(entry.timer);
+    feedbackByContext.delete(context);
+  }
+
+  function triggerFeedback(context, status) {
+    if (!actionsByContext.has(context)) return;
+    clearFeedbackTimer(context);
+    const timer = setTimeout(() => {
+      feedbackByContext.delete(context);
+      if (actionsByContext.has(context)) {
+        renderContext(context);
+      }
+    }, feedbackMs);
+    feedbackByContext.set(context, { status, timer });
+    renderContext(context);
+  }
 
   function getMaxSlot() {
     let max = 0;
@@ -185,6 +264,31 @@ function createPluginController({
       return;
     }
 
+    if (action === ACTION_SPLIT) {
+      const config = normalizeSplitSettings(settingsByContext.get(context));
+      const feedback = feedbackByContext.get(context)?.status || '';
+      const state = {
+        ready: !offline && Boolean(lastFocus?.paneId),
+        feedback,
+      };
+      const key = renderWorkflowKey(config, state, offline, tileStyle);
+      sendImageIfChanged(context, key, renderWorkflowDataUri(config, state, offline, tileStyle));
+      return;
+    }
+
+    if (action === ACTION_WORKTREE) {
+      const config = normalizeWorktreeSettings(settingsByContext.get(context));
+      const feedback = feedbackByContext.get(context)?.status || '';
+      const state = {
+        ready: !offline && Boolean(lastFocus?.workspaceId || lastFocus?.cwd),
+        workspaceLabel: offline ? '' : lastFocus?.workspaceLabel || '',
+        feedback,
+      };
+      const key = renderWorkflowKey(config, state, offline, tileStyle);
+      sendImageIfChanged(context, key, renderWorkflowDataUri(config, state, offline, tileStyle));
+      return;
+    }
+
     const slot = slots.getSlot(context);
     if (!slot) return;
     const agent = offline ? null : slots.resolveAgent(context, lastAgents);
@@ -205,13 +309,15 @@ function createPluginController({
   }
 
   async function refresh() {
-    const agents = await fetchAgents();
-    if (agents === null) {
+    const snapshot = await loadSnapshot();
+    if (snapshot === null) {
       offline = true;
       lastAgents = [];
+      lastFocus = null;
     } else {
       offline = false;
-      lastAgents = agents;
+      lastAgents = Array.isArray(snapshot.agents) ? snapshot.agents : [];
+      lastFocus = snapshot.focus || null;
     }
     renderAll();
   }
@@ -238,6 +344,8 @@ function createPluginController({
         }
       } else if (action === ACTION_OVERFLOW) {
         getOrCreateOverflowState(context);
+      } else if (action === ACTION_SPLIT || action === ACTION_WORKTREE) {
+        settingsByContext.set(context, payload?.settings || {});
       }
       lastRenderKey.delete(context);
       if (lastAgents !== null) {
@@ -251,6 +359,8 @@ function createPluginController({
         if (reassigned) {
           send({ event: 'setSettings', context, payload: { slot } });
         }
+      } else if (action === ACTION_SPLIT || action === ACTION_WORKTREE) {
+        settingsByContext.set(context, payload?.settings || {});
       }
       lastRenderKey.delete(context);
       if (lastAgents !== null) {
@@ -266,6 +376,8 @@ function createPluginController({
     } else if (event === 'willDisappear') {
       const action = actionsByContext.get(context);
       actionsByContext.delete(context);
+      settingsByContext.delete(context);
+      clearFeedbackTimer(context);
       slots.unregister(context);
       const overflowState = overflowStateByContext.get(context);
       if (overflowState) {
@@ -290,6 +402,41 @@ function createPluginController({
         const triage = getTriageAgents(lastAgents)[0];
         const target = triage || lastAgents[0];
         if (target?.paneId) await focusAgent(target.paneId);
+        return;
+      }
+
+      if (action === ACTION_SPLIT) {
+        if (!lastFocus?.paneId) {
+          triggerFeedback(context, 'err');
+          return;
+        }
+        const config = normalizeSplitSettings(settingsByContext.get(context));
+        const result = await splitPane({
+          paneId: lastFocus.paneId,
+          direction: config.direction,
+          cwd: lastFocus.cwd || '',
+          focus: config.focus,
+          command: config.command,
+        });
+        triggerFeedback(context, result?.ok ? 'ok' : 'err');
+        if (result?.ok) await refresh();
+        return;
+      }
+
+      if (action === ACTION_WORKTREE) {
+        if (!lastFocus?.workspaceId && !lastFocus?.cwd) {
+          triggerFeedback(context, 'err');
+          return;
+        }
+        const config = normalizeWorktreeSettings(settingsByContext.get(context));
+        const result = await createWorktree({
+          workspaceId: lastFocus.workspaceId || '',
+          cwd: lastFocus.cwd || '',
+          base: config.base,
+          focus: config.focus,
+        });
+        triggerFeedback(context, result?.ok ? 'ok' : 'err');
+        if (result?.ok) await refresh();
         return;
       }
 
@@ -400,6 +547,10 @@ if (require.main === module) {
 }
 
 module.exports = {
+  ACTION_SPLIT,
+  ACTION_WORKTREE,
+  normalizeSplitSettings,
+  normalizeWorktreeSettings,
   parseCliArgs,
   createPluginController,
   start,
