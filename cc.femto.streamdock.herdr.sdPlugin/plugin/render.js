@@ -391,6 +391,221 @@ function renderTileDataUri(agent, slot, offline = false, style = DEFAULT_STYLE, 
   return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
 }
 
+function resolveSplitTitle(config) {
+  const customLabel = String(config?.label || '').trim();
+  if (customLabel) {
+    return customLabel.length > 10 ? `${customLabel.slice(0, 9)}…` : customLabel;
+  }
+  if (config?.preset === 'hunk') return 'HUNK';
+  const cmd = String(config?.command || '').trim();
+  if (cmd) {
+    const first = cmd.split(/\s+/)[0] || '';
+    const base = first.split(/[\\/]/).pop() || 'RUN';
+    const upper = base.toUpperCase();
+    return upper.length > 10 ? `${upper.slice(0, 9)}…` : upper;
+  }
+  return config?.direction === 'down' ? 'SPLIT ↓' : 'SPLIT →';
+}
+
+function resolveSplitSubtitle(config) {
+  if (config?.preset === 'hunk') return 'diff · watch';
+  const cmd = String(config?.command || '').trim();
+  if (cmd) return config?.direction === 'down' ? 'split down' : 'split right';
+  return config?.direction === 'down' ? 'horizontal' : 'vertical';
+}
+
+function renderSplitIcon(direction, color, x = 52, y = 20) {
+  if (direction === 'down') {
+    return `<g transform="translate(${x}, ${y})">
+    <rect x="0" y="0" width="40" height="30" rx="5" fill="none" stroke="${color}" stroke-width="2.5"/>
+    <line x1="2" y1="15" x2="38" y2="15" stroke="${color}" stroke-width="2"/>
+    <rect x="4" y="18" width="32" height="8" rx="2" fill="${color}" fill-opacity="0.35"/>
+  </g>`;
+  }
+  return `<g transform="translate(${x}, ${y})">
+    <rect x="0" y="0" width="40" height="30" rx="5" fill="none" stroke="${color}" stroke-width="2.5"/>
+    <line x1="20" y1="2" x2="20" y2="28" stroke="${color}" stroke-width="2"/>
+    <rect x="23" y="4" width="13" height="22" rx="2" fill="${color}" fill-opacity="0.35"/>
+  </g>`;
+}
+
+function renderWorktreeIcon(color, x = 56, y = 18) {
+  return `<g transform="translate(${x}, ${y})">
+    <circle cx="8" cy="6" r="4" fill="none" stroke="${color}" stroke-width="2.5"/>
+    <circle cx="8" cy="26" r="4" fill="${color}"/>
+    <circle cx="24" cy="14" r="4" fill="none" stroke="${color}" stroke-width="2.5"/>
+    <path d="M8 10 V22 M8 18 C8 14 24 18 24 18" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+  </g>`;
+}
+
+function renderFeedbackOverlay(feedback) {
+  if (feedback !== 'ok' && feedback !== 'err') return '';
+  const isOk = feedback === 'ok';
+  const stroke = isOk ? '#10B981' : '#EF4444';
+  const bg = isOk ? '#064E3B' : '#7F1D1D';
+  const fg = isOk ? '#A7F3D0' : '#FECACA';
+  const text = isOk ? 'OK' : 'ERR';
+  return `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="${stroke}" stroke-width="4.5"/>
+  <rect x="92" y="10" width="42" height="22" rx="11" fill="${bg}" stroke="${stroke}" stroke-width="1.5"/>
+  <text x="113" y="25" text-anchor="middle" fill="${fg}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">${text}</text>`;
+}
+
+function renderWorkflowKey(config, state, offline = false, style = DEFAULT_STYLE) {
+  const st = normalizeStyle(style);
+  const kind = config?.kind === 'worktree' ? 'worktree' : 'split';
+  if (offline) return `offline:${st}:workflow:${kind}`;
+  const ready = state?.ready ? '1' : '0';
+  const feedback = state?.feedback || '';
+  if (kind === 'worktree') {
+    return [
+      'workflow',
+      st,
+      'worktree',
+      ready,
+      feedback,
+      String(state?.workspaceLabel || ''),
+      String(config?.base || ''),
+    ].join('|');
+  }
+  return [
+    'workflow',
+    st,
+    'split',
+    ready,
+    feedback,
+    config?.direction === 'down' ? 'down' : 'right',
+    String(config?.preset || 'shell'),
+    String(config?.command || ''),
+    String(config?.label || ''),
+  ].join('|');
+}
+
+function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE) {
+  if (offline) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">HERDR</text>
+  <text x="72" y="90" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">OFFLINE</text>
+</svg>`;
+  }
+
+  const st = normalizeStyle(style);
+  const kind = config?.kind === 'worktree' ? 'worktree' : 'split';
+  const ready = Boolean(state?.ready);
+  const feedback = state?.feedback || '';
+  const isWorktree = kind === 'worktree';
+  const isHunk = !isWorktree && config?.preset === 'hunk';
+
+  const palettes = {
+    herdr: {
+      bg: '#0A0B0F',
+      accent: isWorktree ? '#A78BFA' : isHunk ? '#2DD4BF' : '#38BDF8',
+      fg: '#F9FAFB',
+      sub: '#94A3B8',
+      border: '#1E293B',
+      font: 'ui-monospace, SFMono-Regular, monospace',
+    },
+    flood: {
+      bg: isWorktree ? '#2E1065' : isHunk ? '#042F2E' : '#082F49',
+      accent: isWorktree ? '#C4B5FD' : isHunk ? '#5EEAD4' : '#7DD3FC',
+      fg: '#F8FAFC',
+      sub: isWorktree ? '#DDD6FE' : isHunk ? '#99F6E4' : '#BAE6FD',
+      border: 'none',
+      font: 'system-ui, -apple-system, sans-serif',
+    },
+    pop: {
+      bg: ready ? (isWorktree ? '#7C3AED' : isHunk ? '#0D9488' : '#0284C7') : '#111827',
+      accent: ready ? '#FFFFFF' : '#64748B',
+      fg: ready ? '#FFFFFF' : '#94A3B8',
+      sub: ready ? '#E0F2FE' : '#64748B',
+      border: 'none',
+      font: 'system-ui, -apple-system, sans-serif',
+    },
+    cockpit: {
+      bg: '#0B0F17',
+      accent: isWorktree ? '#A78BFA' : isHunk ? '#14B8A6' : '#38BDF8',
+      fg: '#F8FAFC',
+      sub: '#64748B',
+      border: '#1E293B',
+      font: 'ui-monospace, SFMono-Regular, monospace',
+    },
+    crt: {
+      bg: '#07110C',
+      accent: isWorktree ? '#5EEAD4' : '#33FF99',
+      fg: isWorktree ? '#5EEAD4' : '#33FF99',
+      sub: '#3B6E52',
+      border: '#14532D',
+      font: 'ui-monospace, SFMono-Regular, monospace',
+    },
+    neon: {
+      bg: '#000000',
+      accent: isWorktree ? '#C084FC' : isHunk ? '#2DD4BF' : '#38BDF8',
+      fg: '#FFFFFF',
+      sub: isWorktree ? '#C084FC' : isHunk ? '#2DD4BF' : '#38BDF8',
+      border: isWorktree ? '#C084FC' : isHunk ? '#2DD4BF' : '#38BDF8',
+      font: 'system-ui, -apple-system, sans-serif',
+    },
+  };
+
+  const p = palettes[st] || palettes.herdr;
+  const dimOpacity = ready ? '1' : '0.45';
+  const strokeColor = ready ? p.accent : '#475569';
+  const fgColor = ready ? p.fg : '#94A3B8';
+  const subColor = ready ? p.sub : '#64748B';
+
+  let chrome = '';
+  if (st === 'cockpit') {
+    chrome = `<rect x="18" y="10" width="108" height="7" rx="3.5" fill="${strokeColor}"/>`;
+  } else if (st === 'neon') {
+    chrome = `<rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="${strokeColor}" stroke-width="3"/>`;
+  } else if (p.border !== 'none') {
+    chrome = `<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="${p.border}" stroke-width="2"/>`;
+  }
+
+  let body = '';
+  if (isWorktree) {
+    const iconY = st === 'cockpit' ? 24 : 18;
+    const spaceRaw = String(state?.workspaceLabel || '').trim();
+    const spaceLines = spaceRaw ? wrapProject(spaceRaw, 11) : ['NO SPACE'];
+    const spaceY = spaceLines.length === 1 ? 108 : 96;
+    const spaceEls = spaceLines
+      .map(
+        (line, idx) =>
+          `<text x="72" y="${spaceY + idx * 18}" text-anchor="middle" fill="${spaceRaw ? fgColor : subColor}" font-family="${p.font}" font-size="15" font-weight="800">${escapeXml(line)}</text>`,
+      )
+      .join('\n  ');
+    const tag = st === 'crt' ? '[+] WORKTREE' : 'WORKTREE';
+    body = `${renderWorktreeIcon(strokeColor, 56, iconY)}
+  <text x="72" y="${iconY + 50}" text-anchor="middle" fill="${strokeColor}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800" letter-spacing="0.6">${tag}</text>
+  ${spaceEls}`;
+  } else {
+    const iconY = st === 'cockpit' ? 26 : 22;
+    const title = resolveSplitTitle(config);
+    const subtitle = resolveSplitSubtitle(config);
+    const crtPrefix = st === 'crt' ? '> ' : '';
+    body = `${renderSplitIcon(config?.direction === 'down' ? 'down' : 'right', strokeColor, 52, iconY)}
+  <text x="72" y="88" text-anchor="middle" fill="${fgColor}" font-family="${p.font}" font-size="20" font-weight="800">${escapeXml(title)}</text>
+  <text x="72" y="116" text-anchor="middle" fill="${subColor}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="700">${escapeXml(`${crtPrefix}${subtitle}`)}</text>`;
+  }
+
+  const feedbackEl = renderFeedbackOverlay(feedback);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="${p.bg}"/>
+  ${chrome}
+  <g opacity="${dimOpacity}">
+  ${body}
+  </g>
+  ${feedbackEl}
+</svg>`;
+}
+
+function renderWorkflowDataUri(config, state, offline = false, style = DEFAULT_STYLE) {
+  const svg = renderWorkflowSvg(config, state, offline, style);
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+}
+
 module.exports = {
   VALID_STYLES,
   DEFAULT_STYLE,
@@ -401,4 +616,7 @@ module.exports = {
   renderSummaryKey,
   renderSummarySvg,
   renderSummaryDataUri,
+  renderWorkflowKey,
+  renderWorkflowSvg,
+  renderWorkflowDataUri,
 };

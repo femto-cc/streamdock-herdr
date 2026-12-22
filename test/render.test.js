@@ -5,6 +5,9 @@ import {
   renderSummarySvg,
   renderTileDataUri,
   renderTileSvg,
+  renderWorkflowDataUri,
+  renderWorkflowKey,
+  renderWorkflowSvg,
 } from '../cc.femto.streamdock.herdr.sdPlugin/plugin/render.js';
 
 test('renders 2-layer SVG with agent type band, project name, and status bar', () => {
@@ -111,4 +114,68 @@ test('renders fleet summary SVG and distinct keys', () => {
   expect(svg).toContain('#F97316');
   expect(renderSummaryKey(counts, false)).not.toBe(renderSummaryKey(counts, true));
   expect(renderSummarySvg(counts, true)).toContain('OFFLINE');
+});
+
+test('renders split and worktree workflow tiles across all six styles with distinct outputs and keys', () => {
+  const styles = ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon'];
+  const splitConfig = { kind: 'split', direction: 'right', preset: 'shell', command: '', label: '' };
+  const hunkConfig = {
+    kind: 'split',
+    direction: 'right',
+    preset: 'hunk',
+    command: 'hunk diff --watch --wrap',
+    label: '',
+  };
+  const wtConfig = { kind: 'worktree', base: '' };
+  const readyState = { ready: true, workspaceLabel: 'streamdock-herdr', feedback: '' };
+
+  const splitSvgs = new Set(styles.map((s) => renderWorkflowSvg(splitConfig, readyState, false, s)));
+  const splitKeys = new Set(styles.map((s) => renderWorkflowKey(splitConfig, readyState, false, s)));
+  expect(splitSvgs.size).toBe(styles.length);
+  expect(splitKeys.size).toBe(styles.length);
+
+  const wtSvgs = new Set(styles.map((s) => renderWorkflowSvg(wtConfig, readyState, false, s)));
+  expect(wtSvgs.size).toBe(styles.length);
+
+  const hunkSvg = renderWorkflowSvg(hunkConfig, readyState, false, 'herdr');
+  expect(hunkSvg).toMatch(/^<svg[^>]*viewBox="0 0 144 144"/);
+  expect(hunkSvg).toContain('HUNK');
+
+  const wtSvg = renderWorkflowSvg(wtConfig, readyState, false, 'herdr');
+  expect(wtSvg).toContain('WORKTREE');
+  expect(wtSvg).toContain('streamdock');
+});
+
+test('workflow tile handles offline, not-ready, feedback states, escaping, and data URI', () => {
+  const wtConfig = { kind: 'worktree', base: '' };
+  const ready = { ready: true, workspaceLabel: 'a&b<long-workspace-name>', feedback: '' };
+  const notReady = { ready: false, workspaceLabel: '', feedback: '' };
+  const okState = { ready: true, workspaceLabel: 'herdr', feedback: 'ok' };
+  const errState = { ready: true, workspaceLabel: 'herdr', feedback: 'err' };
+
+  const escapedSvg = renderWorkflowSvg(wtConfig, ready, false, 'herdr');
+  expect(escapedSvg).toContain('&amp;');
+  expect(escapedSvg).toContain('&lt;');
+
+  const noSpaceSvg = renderWorkflowSvg(wtConfig, notReady, false, 'herdr');
+  expect(noSpaceSvg).toContain('NO SPACE');
+
+  const okSvg = renderWorkflowSvg(wtConfig, okState, false, 'herdr');
+  const errSvg = renderWorkflowSvg(wtConfig, errState, false, 'herdr');
+  expect(okSvg).toContain('OK');
+  expect(errSvg).toContain('ERR');
+  expect(renderWorkflowKey(wtConfig, okState, false, 'herdr')).not.toBe(
+    renderWorkflowKey(wtConfig, errState, false, 'herdr'),
+  );
+  expect(renderWorkflowKey(wtConfig, ready, true, 'herdr')).not.toBe(
+    renderWorkflowKey(wtConfig, ready, false, 'herdr'),
+  );
+  expect(renderWorkflowSvg(wtConfig, ready, true, 'herdr')).toContain('OFFLINE');
+
+  const uri = renderWorkflowDataUri(wtConfig, okState, false, 'herdr');
+  expect(uri.startsWith('data:image/svg+xml;base64,')).toBe(true);
+  const decoded = Buffer.from(uri.slice('data:image/svg+xml;base64,'.length), 'base64').toString(
+    'utf8',
+  );
+  expect(decoded).toBe(okSvg);
 });
