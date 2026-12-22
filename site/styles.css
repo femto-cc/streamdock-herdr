@@ -170,6 +170,7 @@ pre {
 }
 
 .nav-ext {
+  gap: 0.45rem;
   min-height: 38px;
   padding: 0.35rem 0.85rem;
   border: 1px solid var(--border);
