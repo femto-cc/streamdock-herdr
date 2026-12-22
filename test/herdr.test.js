@@ -141,7 +141,10 @@ test('parseSnapshotState extracts focused pane, cwd, workspace label, and git st
           {
             workspace_id: 'w2',
             label: 'streamdock-herdr',
-            worktree: { repo_name: 'streamdock-herdr', repo_root: '/Users/hpost/Code/streamdock-herdr' },
+            worktree: {
+              repo_name: 'streamdock-herdr',
+              repo_root: '/Users/hpost/Code/streamdock-herdr',
+            },
           },
         ],
         panes: [
@@ -175,9 +178,7 @@ test('parseSnapshotState falls back workspaceLabel to repo_name then workspace_i
     result: {
       snapshot: {
         focused_workspace_id: 'w9',
-        workspaces: [
-          { workspace_id: 'w9', label: '', worktree: { repo_name: 'a&b-repo' } },
-        ],
+        workspaces: [{ workspace_id: 'w9', label: '', worktree: { repo_name: 'a&b-repo' } }],
         panes: [],
         agents: [],
       },
@@ -278,7 +279,16 @@ test('splitPane splits pane with cwd and optional chained pane run command', asy
   );
   expect(res).toEqual({ ok: true, paneId: 'w2:p9' });
   expect(calls).toEqual([
-    ['pane', 'split', 'w2:p1', '--direction', 'right', '--cwd', '/Users/hpost/Code/streamdock-herdr', '--focus'],
+    [
+      'pane',
+      'split',
+      'w2:p1',
+      '--direction',
+      'right',
+      '--cwd',
+      '/Users/hpost/Code/streamdock-herdr',
+      '--focus',
+    ],
     ['pane', 'run', 'w2:p9', 'hunk', 'diff', '--watch', '--wrap'],
   ]);
 
@@ -320,12 +330,17 @@ test('createWorktree calls herdr worktree create with workspace, base, focus, an
     return { stdout: JSON.stringify({ result: { workspace: { workspace_id: 'w10' } } }) };
   };
 
-  const res = await createWorktree(
-    { workspaceId: 'w2', base: 'main', focus: true },
-    okExec,
-  );
+  const res = await createWorktree({ workspaceId: 'w2', base: 'main', focus: true }, okExec);
   expect(res).toEqual({ ok: true, workspaceId: 'w10' });
-  expect(calls[0]).toEqual(['worktree', 'create', '--workspace', 'w2', '--base', 'main', '--focus']);
+  expect(calls[0]).toEqual([
+    'worktree',
+    'create',
+    '--workspace',
+    'w2',
+    '--base',
+    'main',
+    '--focus',
+  ]);
 
   calls.length = 0;
   await createWorktree({ cwd: '/tmp/repo', focus: false }, okExec);

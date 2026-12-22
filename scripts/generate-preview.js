@@ -5,6 +5,7 @@ const { sortAgents } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/her
 const {
   renderSummarySvg,
   renderTileSvg,
+  renderWorkflowSvg,
   VALID_STYLES,
 } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/render');
 
@@ -258,6 +259,52 @@ function renderSpecialKeys(style) {
       simKind: 'summary',
       label: sim.summary[0].label,
       svg: sim.summary[0].svg,
+    },
+    {
+      simKind: '',
+      label: 'Split Pane (Right)',
+      svg: renderWorkflowSvg(
+        { kind: 'split', direction: 'right', preset: 'shell', command: '', label: '' },
+        { ready: true },
+        false,
+        style,
+      ),
+    },
+    {
+      simKind: '',
+      label: 'Split Pane (Down)',
+      svg: renderWorkflowSvg(
+        { kind: 'split', direction: 'down', preset: 'shell', command: '', label: '' },
+        { ready: true },
+        false,
+        style,
+      ),
+    },
+    {
+      simKind: '',
+      label: 'Split Right + hunk diff --watch --wrap',
+      svg: renderWorkflowSvg(
+        {
+          kind: 'split',
+          direction: 'right',
+          preset: 'hunk',
+          command: 'hunk diff --watch --wrap',
+          label: '',
+        },
+        { ready: true },
+        false,
+        style,
+      ),
+    },
+    {
+      simKind: '',
+      label: 'New Worktree (streamdock-herdr)',
+      svg: renderWorkflowSvg(
+        { kind: 'worktree', base: '' },
+        { ready: true, workspaceLabel: 'streamdock-herdr' },
+        false,
+        style,
+      ),
     },
   ];
   return tiles

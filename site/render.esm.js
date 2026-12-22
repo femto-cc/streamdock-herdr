@@ -608,16 +608,16 @@ function renderWorkflowDataUri(config, state, offline = false, style = DEFAULT_S
 }
 
 export {
-  VALID_STYLES,
   DEFAULT_STYLE,
   normalizeStyle,
   renderKey,
-  renderTileSvg,
-  renderTileDataUri,
+  renderSummaryDataUri,
   renderSummaryKey,
   renderSummarySvg,
-  renderSummaryDataUri,
+  renderTileDataUri,
+  renderTileSvg,
+  renderWorkflowDataUri,
   renderWorkflowKey,
   renderWorkflowSvg,
-  renderWorkflowDataUri,
+  VALID_STYLES,
 };

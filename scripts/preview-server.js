@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 const http = require('node:http');
-const { fetchAgents, focusAgent } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr');
+const {
+  createWorktree,
+  fetchSnapshot,
+  focusAgent,
+  splitPane,
+} = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr');
 const {
   renderSummarySvg,
   renderTileSvg,
+  renderWorkflowSvg,
 } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/render');
 
 const PORT = Number(process.env.PORT || 4847);
@@ -93,6 +99,7 @@ const PAGE_HTML = `<!doctype html>
     }
     .lcd-grid { display: grid; gap: var(--gap); }
     .lcd-grid.cols-3 { grid-template-columns: repeat(3, var(--key)); }
+    .lcd-grid.cols-4 { grid-template-columns: repeat(4, var(--key)); }
     .lcd-grid.cols-5 { grid-template-columns: repeat(5, var(--key)); }
     .lcd-key {
       all: unset;
@@ -241,6 +248,12 @@ const PAGE_HTML = `<!doctype html>
         <div id="grid-special" class="lcd-grid cols-3" data-px="112"></div>
       </div>
     </section>
+    <section class="device">
+      <h2>Workflow Tiles (Split Right · Split Down · Hunk Diff · New Worktree)</h2>
+      <div class="chassis">
+        <div id="grid-workflow" class="lcd-grid cols-4" data-px="112"></div>
+      </div>
+    </section>
   </main>
   <div id="log">Ready. Click any occupied key to focus that agent in Herdr.</div>
 
@@ -281,6 +294,25 @@ const PAGE_HTML = `<!doctype html>
       }
     }
 
+    async function runWorkflow(workflowJson, label) {
+      if (!workflowJson) return;
+      document.getElementById('log').textContent = 'Running ' + label + '…';
+      try {
+        const res = await fetch('/api/workflow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: workflowJson,
+        });
+        const data = await res.json();
+        document.getElementById('log').textContent = data.ok
+          ? 'Completed: ' + label
+          : 'Failed: ' + label + (data.error ? ' (' + data.error + ')' : '');
+        poll();
+      } catch (err) {
+        document.getElementById('log').textContent = 'Error: ' + err.message;
+      }
+    }
+
     function drawToCanvas(btn, svgStr, px) {
       let canvas = btn.querySelector('canvas');
       if (!canvas || canvas.width !== px) {
@@ -305,7 +337,11 @@ const PAGE_HTML = `<!doctype html>
         const btn = document.createElement('button');
         btn.className = 'lcd-key';
         btn.addEventListener('click', () => {
-          focusPane(btn.dataset.paneId || '', btn.dataset.label || '');
+          if (btn.dataset.workflow) {
+            runWorkflow(btn.dataset.workflow, btn.dataset.label || '');
+          } else {
+            focusPane(btn.dataset.paneId || '', btn.dataset.label || '');
+          }
         });
         el.appendChild(btn);
       }
@@ -313,6 +349,7 @@ const PAGE_HTML = `<!doctype html>
         const btn = el.children[i];
         btn.title = t.label;
         btn.dataset.paneId = t.paneId || '';
+        btn.dataset.workflow = t.workflow ? JSON.stringify(t.workflow) : '';
         btn.dataset.label = t.label;
         const sig = (rasterMode ? 'R' + px : 'V') + '|' + t.svg;
         if (btn.dataset.sig === sig) return;
@@ -341,6 +378,7 @@ const PAGE_HTML = `<!doctype html>
         syncGrid(document.getElementById('grid-elgato'), data.s293);
         syncGrid(document.getElementById('grid-293v3'), data.s293);
         syncGrid(document.getElementById('grid-special'), data.special);
+        syncGrid(document.getElementById('grid-workflow'), data.workflow || []);
       } catch (err) {
         document.getElementById('meta').innerHTML = '<span class="pill off">SERVER ERROR</span>';
       }
@@ -404,6 +442,63 @@ function buildSpecialTiles(agents, offline, style) {
   ];
 }
 
+function buildWorkflowTiles(focus, offline, style) {
+  const splitReady = !offline && Boolean(focus?.paneId);
+  const wtReady = !offline && Boolean(focus?.workspaceId || focus?.cwd);
+  const spaceLabel = offline ? '' : focus?.workspaceLabel || '';
+
+  const splitRightCfg = {
+    kind: 'split',
+    direction: 'right',
+    preset: 'shell',
+    command: '',
+    label: '',
+  };
+  const splitDownCfg = {
+    kind: 'split',
+    direction: 'down',
+    preset: 'shell',
+    command: '',
+    label: '',
+  };
+  const hunkCfg = {
+    kind: 'split',
+    direction: 'right',
+    preset: 'hunk',
+    command: 'hunk diff --watch --wrap',
+    label: '',
+  };
+  const wtCfg = { kind: 'worktree', base: '' };
+
+  return [
+    {
+      label: 'Split Right (vertical)',
+      workflow: { kind: 'split', direction: 'right', command: '', focus: true },
+      svg: renderWorkflowSvg(splitRightCfg, { ready: splitReady }, offline, style),
+    },
+    {
+      label: 'Split Down (horizontal)',
+      workflow: { kind: 'split', direction: 'down', command: '', focus: true },
+      svg: renderWorkflowSvg(splitDownCfg, { ready: splitReady }, offline, style),
+    },
+    {
+      label: 'Split Right + hunk diff --watch --wrap',
+      workflow: {
+        kind: 'split',
+        direction: 'right',
+        command: 'hunk diff --watch --wrap',
+        focus: true,
+      },
+      svg: renderWorkflowSvg(hunkCfg, { ready: splitReady }, offline, style),
+    },
+    {
+      label: spaceLabel ? `New Worktree (${spaceLabel})` : 'New Worktree',
+      workflow: { kind: 'worktree', focus: true },
+      svg: renderWorkflowSvg(wtCfg, { ready: wtReady, workspaceLabel: spaceLabel }, offline, style),
+    },
+  ];
+}
+
 function buildTiles(agents, count, offline, style) {
   return Array.from({ length: count }, (_, idx) => {
     const slot = idx + 1;
@@ -428,9 +523,10 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/state') {
     const style = url.searchParams.get('style') || 'herdr';
-    const agents = await fetchAgents();
-    const offline = agents === null;
-    const list = agents || [];
+    const snapshot = await fetchSnapshot();
+    const offline = snapshot === null;
+    const list = snapshot?.agents || [];
+    const focus = snapshot?.focus || null;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(
       JSON.stringify({
@@ -439,8 +535,46 @@ const server = http.createServer(async (req, res) => {
         n3: buildTiles(list, 6, offline, style),
         s293: buildTiles(list, 15, offline, style),
         special: buildSpecialTiles(list, offline, style),
+        workflow: buildWorkflowTiles(focus, offline, style),
       }),
     );
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/workflow') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', async () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const snapshot = await fetchSnapshot();
+        const focus = snapshot?.focus || null;
+        let result = { ok: false, error: 'Herdr offline or unfocused' };
+        if (payload.kind === 'split' && focus?.paneId) {
+          result = await splitPane({
+            paneId: focus.paneId,
+            direction: payload.direction === 'down' ? 'down' : 'right',
+            cwd: focus.cwd || '',
+            focus: payload.focus !== false,
+            command: String(payload.command || ''),
+          });
+        } else if (payload.kind === 'worktree' && (focus?.workspaceId || focus?.cwd)) {
+          result = await createWorktree({
+            workspaceId: focus.workspaceId || '',
+            cwd: focus.cwd || '',
+            base: String(payload.base || ''),
+            focus: payload.focus !== false,
+          });
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(result));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false }));
+      }
+    });
     return;
   }
 
