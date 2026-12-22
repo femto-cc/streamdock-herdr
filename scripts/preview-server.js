@@ -3,115 +3,158 @@ const http = require('node:http');
 const { fetchAgents, focusAgent } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr');
 const { renderTileSvg } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/render');
 
-const PORT = Number(process.env.PORT || 3847);
+const PORT = Number(process.env.PORT || 4847);
 
 const PAGE_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>StreamDock — Live Herdr Preview</title>
+  <title>Herdr StreamDock — Live Preview</title>
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --key: 68px; --gap: 10px; }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 32px;
-      background: #090d16;
+      padding: 28px;
+      background: #0b0e14;
       color: #e2e8f0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     }
     header {
-      max-width: 960px;
+      max-width: 1120px;
       margin: 0 auto 24px;
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: flex-end;
       gap: 16px;
       flex-wrap: wrap;
     }
-    h1 { margin: 0 0 6px; font-size: 22px; }
-    p { margin: 0; color: #94a3b8; font-size: 14px; }
-    #meta { font-size: 13px; color: #93c5fd; font-family: ui-monospace, SFMono-Regular, monospace; }
-    .style-bar { display: flex; gap: 6px; align-items: center; }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    header p { margin: 0; color: #94a3b8; font-size: 13px; }
+    .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    #meta { font-size: 12px; color: #94a3b8; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 11px;
+      margin-right: 6px;
+    }
+    .pill.live { background: #14532d; color: #86efac; }
+    .pill.off { background: #7f1d1d; color: #fca5a5; }
+    .style-bar { display: flex; gap: 6px; flex-wrap: wrap; }
     .style-btn {
-      background: #161d2b;
+      background: #1e293b;
       color: #cbd5e1;
-      border: 1px solid #2b3548;
+      border: 1px solid #334155;
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 5px 11px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
     .style-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
     main {
-      max-width: 960px;
+      max-width: 1120px;
       margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr;
+      display: flex;
+      flex-wrap: wrap;
       gap: 28px;
+      align-items: flex-start;
     }
-    .deck-card h2 { font-size: 15px; color: #cbd5e1; margin: 0 0 12px; }
+    .deck-card h2 { font-size: 14px; color: #cbd5e1; margin: 0 0 10px; font-weight: 600; }
     .chassis {
-      background: linear-gradient(160deg, #1e2430, #11151d);
-      border: 1px solid #2d3748;
-      border-radius: 24px;
+      background: linear-gradient(160deg, #252932, #171a21);
+      border: 1px solid #333a47;
+      border-radius: 22px;
       padding: 24px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+      display: inline-flex;
+      gap: 24px;
+      align-items: center;
     }
-    .n3-wrap { max-width: 440px; }
-    .lcd-grid { display: grid; gap: 14px; }
-    .lcd-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
-    .lcd-grid.cols-5 { grid-template-columns: repeat(5, 1fr); }
+    .n3-left { display: flex; flex-direction: column; gap: 18px; }
+    .n3-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+      padding: 0 6px;
+    }
+    .lcd-grid { display: grid; gap: var(--gap); }
+    .lcd-grid.cols-3 { grid-template-columns: repeat(3, var(--key)); }
+    .lcd-grid.cols-5 { grid-template-columns: repeat(5, var(--key)); }
     .lcd-key {
       all: unset;
       cursor: pointer;
       display: block;
-      aspect-ratio: 1 / 1;
-      border-radius: 14px;
+      width: var(--key);
+      height: var(--key);
+      border-radius: 10px;
       overflow: hidden;
-      background: #000;
-      box-shadow: inset 0 0 0 2px #0b0f17, 0 4px 12px rgba(0,0,0,0.5);
+      border: 2px solid #090b10;
+      background: #0a0c10;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 8px rgba(0,0,0,0.5);
       transition: transform 80ms ease;
     }
-    .lcd-key:active { transform: scale(0.96); }
-    .lcd-key svg { width: 100%; height: 100%; display: block; }
-    .n3-bottom {
-      margin-top: 22px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-    }
-    .knobs { display: flex; gap: 16px; }
-    .knob {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #374151, #111827);
-      border: 2px solid #475569;
+    .lcd-key:hover { border-color: #60a5fa; }
+    .lcd-key:active { transform: scale(0.95); }
+    .lcd-key svg, .lcd-key canvas { width: 100%; height: 100%; display: block; }
+    .lcd-key canvas { image-rendering: pixelated; }
+    .paging-row {
       display: grid;
-      place-items: center;
-      font-size: 11px;
-      color: #94a3b8;
+      grid-template-columns: repeat(3, var(--key));
+      gap: var(--gap);
+      justify-items: center;
     }
-    .plain-buttons { display: flex; gap: 10px; }
-    .plain-btn {
-      width: 34px;
-      height: 18px;
-      border-radius: 6px;
-      background: #1f2937;
-      border: 1px solid #374151;
+    .round-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #3a404d, #1f232b);
+      border: 3px solid #14171d;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.1), 0 2px 6px rgba(0,0,0,0.6);
     }
-    #log {
-      max-width: 960px;
-      margin: 24px auto 0;
-      padding: 12px 16px;
+    .dial {
+      border-radius: 50%;
+      background: conic-gradient(from 40deg, #4b5260, #232832, #6b7385, #232832, #4b5260);
+      border: 4px solid #11141a;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12), 0 6px 14px rgba(0,0,0,0.65);
+    }
+    .dial-lg { width: 104px; height: 104px; }
+    .dial-sm { width: 52px; height: 52px; }
+    .dial-pair { display: flex; gap: 22px; }
+    .info-strip {
+      width: 54px;
+      align-self: stretch;
       border-radius: 10px;
-      background: #111827;
-      border: 1px solid #1f2937;
+      background: linear-gradient(180deg, #0b0f17, #111827);
+      border: 2px solid #090b10;
+      box-shadow: inset 0 0 12px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #64748b;
+      font-size: 10px;
       font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 13px;
+      text-align: center;
+      padding: 8px 4px;
+    }
+    .info-strip strong { color: #38bdf8; font-size: 13px; }
+    #log {
+      max-width: 1120px;
+      margin: 22px auto 0;
+      padding: 12px 16px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
       color: #93c5fd;
     }
   </style>
@@ -119,10 +162,10 @@ const PAGE_HTML = `<!doctype html>
 <body>
   <header>
     <div>
-      <h1>Live Herdr Preview — <code>cc.femto.streamdock.herdr</code></h1>
-      <p>Polling <code>herdr api snapshot</code> every 750ms. Click any key to run <code>herdr agent focus</code>.</p>
+      <h1>Herdr StreamDock — Live Preview</h1>
+      <p>Live <code>herdr api snapshot</code> (750ms). Click any key to run <code>herdr agent focus</code>.</p>
     </div>
-    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+    <div class="controls">
       <div class="style-bar">
         <button class="style-btn active" id="st-herdr" onclick="setStyle('herdr')">Herdr</button>
         <button class="style-btn" id="st-flood" onclick="setStyle('flood')">Flood</button>
@@ -131,66 +174,59 @@ const PAGE_HTML = `<!doctype html>
         <button class="style-btn" id="st-crt" onclick="setStyle('crt')">CRT</button>
         <button class="style-btn" id="st-neon" onclick="setStyle('neon')">Neon</button>
       </div>
+      <div class="style-bar">
+        <button class="style-btn active" id="mode-vector" onclick="setRaster(false)">Vector</button>
+        <button class="style-btn" id="mode-raster" onclick="setRaster(true)">Raster (Hardware)</button>
+      </div>
       <div id="meta">Connecting…</div>
     </div>
   </header>
   <main>
-    <section class="deck-card n3-wrap">
-      <h2>StreamDock N3 (6 keys)</h2>
+    <section class="deck-card">
+      <h2>StreamDock N3 (6 keys · 64×64)</h2>
       <div class="chassis">
-        <div id="grid-n3" class="lcd-grid cols-3"></div>
-        <div class="n3-bottom">
-          <div class="knobs">
-            <div class="knob"><span>K1</span></div>
-            <div class="knob"><span>K2</span></div>
-            <div class="knob"><span>K3</span></div>
+        <div class="n3-left">
+          <div id="grid-n3" class="lcd-grid cols-3" data-px="64"></div>
+          <div class="paging-row">
+            <div class="round-btn"></div>
+            <div class="round-btn"></div>
+            <div class="round-btn"></div>
           </div>
-          <div class="plain-buttons">
-            <div class="plain-btn"></div>
-            <div class="plain-btn"></div>
-            <div class="plain-btn"></div>
+        </div>
+        <div class="n3-right">
+          <div class="dial dial-lg"></div>
+          <div class="dial-pair">
+            <div class="dial dial-sm"></div>
+            <div class="dial dial-sm"></div>
           </div>
         </div>
       </div>
     </section>
+
     <section class="deck-card">
-      <h2>Stream Dock 293S (5×3 = 15 keys)</h2>
+      <h2>StreamDock 293S (15 keys · 85×85)</h2>
       <div class="chassis">
-        <div id="grid-293s" class="lcd-grid cols-5"></div>
+        <div id="grid-293s" class="lcd-grid cols-5" data-px="85"></div>
+        <div class="info-strip">
+          <strong id="info-count">0</strong>
+          <span>AGENTS</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="deck-card">
+      <h2>Elgato Stream Deck MK.2 (15 keys · 72×72)</h2>
+      <div class="chassis">
+        <div id="grid-elgato" class="lcd-grid cols-5" data-px="72"></div>
       </div>
     </section>
   </main>
-  <div id="log">Ready.</div>
+  <div id="log">Ready. Click any occupied key to focus that agent in Herdr.</div>
+
   <script>
-    async function focusPane(paneId, label) {
-      const logEl = document.getElementById('log');
-      if (!paneId) {
-        logEl.textContent = 'Empty slot: ' + label;
-        return;
-      }
-      logEl.textContent = 'Focusing ' + paneId + ' (' + label + ')…';
-      try {
-        const res = await fetch('/api/focus', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paneId }),
-        });
-        const data = await res.json();
-        logEl.textContent = data.ok ? 'Focused ' + paneId + ' (' + label + ')' : 'Failed to focus ' + paneId;
-      } catch (err) {
-        logEl.textContent = 'Error focusing ' + paneId + ': ' + err.message;
-      }
-    }
-
-    function renderGrid(el, tiles) {
-      el.innerHTML = tiles.map((t) => {
-        const safeLabel = t.label.replace(/'/g, "\\'");
-        const safePane = (t.paneId || '').replace(/'/g, "\\'");
-        return '<button class="lcd-key" title="' + t.label + '" onclick="focusPane(\\'' + safePane + '\\', \\'' + safeLabel + '\\')">' + t.svg + '</button>';
-      }).join('');
-    }
-
     let currentStyle = 'herdr';
+    let rasterMode = false;
+
     function setStyle(st) {
       currentStyle = st;
       for (const s of ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon']) {
@@ -199,17 +235,91 @@ const PAGE_HTML = `<!doctype html>
       poll();
     }
 
+    function setRaster(on) {
+      rasterMode = on;
+      document.getElementById('mode-vector').classList.toggle('active', !on);
+      document.getElementById('mode-raster').classList.toggle('active', on);
+      poll();
+    }
+
+    async function focusPane(paneId, label) {
+      if (!paneId) return;
+      document.getElementById('log').textContent = 'Focusing ' + label + ' (' + paneId + ')…';
+      try {
+        const res = await fetch('/api/focus', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paneId }),
+        });
+        const data = await res.json();
+        document.getElementById('log').textContent = data.ok
+          ? 'Focused ' + label + ' (' + paneId + ')'
+          : 'Failed to focus ' + paneId;
+      } catch (err) {
+        document.getElementById('log').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function drawToCanvas(btn, svgStr, px) {
+      let canvas = btn.querySelector('canvas');
+      if (!canvas || canvas.width !== px) {
+        canvas = document.createElement('canvas');
+        canvas.width = px;
+        canvas.height = px;
+        btn.innerHTML = '';
+        btn.appendChild(canvas);
+      }
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, px, px);
+        ctx.drawImage(img, 0, 0, px, px);
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    }
+
+    function syncGrid(el, tiles) {
+      const px = Number(el.dataset.px || 64);
+      while (el.children.length < tiles.length) {
+        const btn = document.createElement('button');
+        btn.className = 'lcd-key';
+        btn.addEventListener('click', () => {
+          focusPane(btn.dataset.paneId || '', btn.dataset.label || '');
+        });
+        el.appendChild(btn);
+      }
+      tiles.forEach((t, i) => {
+        const btn = el.children[i];
+        btn.title = t.label;
+        btn.dataset.paneId = t.paneId || '';
+        btn.dataset.label = t.label;
+        const sig = (rasterMode ? 'R' + px : 'V') + '|' + t.svg;
+        if (btn.dataset.sig === sig) return;
+        btn.dataset.sig = sig;
+        if (rasterMode) {
+          drawToCanvas(btn, t.svg, px);
+        } else {
+          btn.innerHTML = t.svg;
+        }
+      });
+    }
+
     async function poll() {
       try {
         const res = await fetch('/api/state?style=' + encodeURIComponent(currentStyle));
         const data = await res.json();
-        document.getElementById('meta').textContent = data.offline
-          ? 'Herdr OFFLINE'
-          : data.totalAgents + ' live agents · updated ' + new Date().toLocaleTimeString();
-        renderGrid(document.getElementById('grid-n3'), data.n3);
-        renderGrid(document.getElementById('grid-293s'), data.s293);
-      } catch {
-        document.getElementById('meta').textContent = 'Preview server disconnected';
+        const meta = document.getElementById('meta');
+        if (data.offline) {
+          meta.innerHTML = '<span class="pill off">HERDR OFFLINE</span>';
+        } else {
+          meta.innerHTML = '<span class="pill live">LIVE</span> ' + data.totalAgents + ' agents';
+        }
+        document.getElementById('info-count').textContent = data.offline ? '--' : String(data.totalAgents);
+        syncGrid(document.getElementById('grid-n3'), data.n3);
+        syncGrid(document.getElementById('grid-293s'), data.s293);
+        syncGrid(document.getElementById('grid-elgato'), data.s293);
+      } catch (err) {
+        document.getElementById('meta').innerHTML = '<span class="pill off">SERVER ERROR</span>';
       }
     }
 
@@ -217,21 +327,17 @@ const PAGE_HTML = `<!doctype html>
     setInterval(poll, 750);
   </script>
 </body>
-</html>
-`;
+</html>`;
 
 function buildTiles(agents, count, offline, style) {
-  return Array.from({ length: count }, (_, i) => {
-    const slot = i + 1;
-    const agent = offline ? null : (agents[i] ?? null);
+  return Array.from({ length: count }, (_, idx) => {
+    const slot = idx + 1;
+    const agent = offline ? null : agents[idx] || null;
+    const label = agent ? `${agent.agent} · ${agent.project} (${agent.status})` : `Slot ${slot}`;
     return {
       slot,
       paneId: agent ? agent.paneId : null,
-      label: agent
-        ? `${agent.agent} · ${agent.project} (${agent.status})`
-        : offline
-          ? 'Herdr Offline'
-          : `Empty Slot #${slot}`,
+      label,
       svg: renderTileSvg(agent, slot, offline, style),
     };
   });
@@ -249,12 +355,11 @@ const server = http.createServer(async (req, res) => {
     const style = url.searchParams.get('style') || 'herdr';
     const agents = await fetchAgents();
     const offline = agents === null;
-    const list = offline ? [] : agents;
+    const list = agents || [];
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(
       JSON.stringify({
         offline,
-        style,
         totalAgents: list.length,
         n3: buildTiles(list, 6, offline, style),
         s293: buildTiles(list, 15, offline, style),
@@ -263,18 +368,22 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === 'POST' && req.url === '/api/focus') {
+  if (req.method === 'POST' && url.pathname === '/api/focus') {
     let body = '';
-    for await (const chunk of req) body += chunk;
-    try {
-      const { paneId } = JSON.parse(body || '{}');
-      const ok = await focusAgent(paneId);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok }));
-    } catch {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: false }));
-    }
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', async () => {
+      try {
+        const { paneId } = JSON.parse(body || '{}');
+        const ok = paneId ? await focusAgent(paneId) : false;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok }));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false }));
+      }
+    });
     return;
   }
 
@@ -283,5 +392,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Live Herdr preview running at http://127.0.0.1:${PORT}`);
+  console.log(`Herdr StreamDock live preview running at http://127.0.0.1:${PORT}`);
 });
