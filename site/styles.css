@@ -696,32 +696,9 @@ pre {
 }
 
 .theme-info p {
-  margin: 0.4rem 0 0.9rem;
+  margin: 0.4rem 0 0;
   color: var(--fg-muted);
   font-size: 0.9rem;
-}
-
-.theme-apply-btn {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 0.4rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface-raised);
-  color: var(--fg);
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.theme-apply-btn:hover {
-  border-color: var(--border-strong);
-}
-
-.theme-row.is-active .theme-apply-btn {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-ink);
 }
 
 .theme-strip {
@@ -1014,7 +991,6 @@ code.meta-val {
   .nav-ext,
   .theme-pill,
   .sim-toggle,
-  .theme-apply-btn,
   .seg-btn,
   .copy-btn {
     min-height: 44px;
@@ -1026,7 +1002,6 @@ code.meta-val {
   }
 
   .sim-toggle,
-  .theme-apply-btn,
   .copy-btn {
     padding: 0.55rem 0.9rem;
   }

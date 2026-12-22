@@ -557,20 +557,8 @@ function renderThemeShowcase() {
       <div class="theme-info">
         <h3>${theme.name}</h3>
         <p>${theme.description}</p>
-        <button class="theme-apply-btn" type="button" data-apply-theme="${theme.id}">
-          ${theme.id === state.theme ? 'Active on 3D deck' : 'Load on 3D deck'}
-        </button>
       </div>
       <div class="theme-strip">${samplesHtml}</div>`;
-
-    const applyBtn = row.querySelector('[data-apply-theme]');
-    applyBtn.addEventListener('click', () => {
-      setTheme(theme.id);
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      document
-        .getElementById('hero-stage')
-        ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-    });
 
     container.appendChild(row);
   }
@@ -581,10 +569,7 @@ function updateThemeHighlights() {
     btn.setAttribute('aria-pressed', String(THEME_META[idx].id === state.theme));
   });
   document.querySelectorAll('#theme-showcase .theme-row').forEach((row) => {
-    const active = row.dataset.themeId === state.theme;
-    row.classList.toggle('is-active', active);
-    const btn = row.querySelector('[data-apply-theme]');
-    if (btn) btn.textContent = active ? 'Active on 3D deck' : 'Load on 3D deck';
+    row.classList.toggle('is-active', row.dataset.themeId === state.theme);
   });
 }
 
