@@ -330,3 +330,198 @@ test('fleet summary renders status counts and focuses top waiting/error agent on
   await controller.handleMessage({ event: 'keyDown', context: 'ctx-sum', payload: {} });
   expect(focused).toEqual(['p2']);
 });
+
+test('split pane tile splits focused pane with cwd and hunk preset, flashing OK then clearing', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent = [];
+    const splitCalls = [];
+    let snapshotCalls = 0;
+
+    const controller = createPluginController({
+      send: (msg) => sent.push(msg),
+      fetchSnapshot: async () => {
+        snapshotCalls += 1;
+        return {
+          agents: [],
+          focus: {
+            paneId: 'w2:p1',
+            workspaceId: 'w2',
+            tabId: 'w2:t1',
+            cwd: '/Users/hpost/Code/streamdock-herdr',
+            workspaceLabel: 'streamdock-herdr',
+            isGitRepo: true,
+          },
+        };
+      },
+      splitPane: async (opts) => {
+        splitCalls.push(opts);
+        return { ok: true, paneId: 'w2:p9' };
+      },
+      feedbackMs: 500,
+    });
+
+    await controller.handleMessage({
+      event: 'willAppear',
+      action: 'cc.femto.streamdock.herdr.split',
+      context: 'ctx-split',
+      payload: { settings: { direction: 'right', preset: 'hunk', focus: true } },
+    });
+    await controller.refresh();
+
+    const initialImg = sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1);
+    expect(decodeDataUri(initialImg.payload.image)).toContain('HUNK');
+
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    expect(splitCalls).toEqual([
+      {
+        paneId: 'w2:p1',
+        direction: 'right',
+        cwd: '/Users/hpost/Code/streamdock-herdr',
+        focus: true,
+        command: 'hunk diff --watch --wrap',
+      },
+    ]);
+    expect(snapshotCalls).toBe(2);
+
+    const okImg = sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1);
+    expect(decodeDataUri(okImg.payload.image)).toContain('OK');
+
+    await vi.advanceTimersByTimeAsync(500);
+    const clearedImg = sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1);
+    expect(decodeDataUri(clearedImg.payload.image)).not.toContain('>OK<');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('split pane tile updates settings via didReceiveSettings and flashes ERR on failure or unfocused state', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent = [];
+    let currentFocus = null;
+
+    const controller = createPluginController({
+      send: (msg) => sent.push(msg),
+      fetchSnapshot: async () => ({ agents: [], focus: currentFocus }),
+      splitPane: async () => ({ ok: false, error: 'boom' }),
+      feedbackMs: 400,
+    });
+
+    await controller.handleMessage({
+      event: 'willAppear',
+      action: 'cc.femto.streamdock.herdr.split',
+      context: 'ctx-split',
+      payload: { settings: {} },
+    });
+    await controller.refresh();
+
+    // Unfocused -> ERR flash
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    let lastSvg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
+    );
+    expect(lastSvg).toContain('ERR');
+
+    // Update settings to down + custom label, focus pane, trigger failing splitPane
+    currentFocus = {
+      paneId: 'w1:p1',
+      workspaceId: 'w1',
+      tabId: 'w1:t1',
+      cwd: '/tmp',
+      workspaceLabel: 'demo',
+      isGitRepo: false,
+    };
+    await controller.refresh();
+    await controller.handleMessage({
+      event: 'didReceiveSettings',
+      action: 'cc.femto.streamdock.herdr.split',
+      context: 'ctx-split',
+      payload: { settings: { direction: 'down', preset: 'custom', command: 'lazygit', label: 'GIT' } },
+    });
+    lastSvg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
+    );
+    expect(lastSvg).toContain('GIT');
+
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    lastSvg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
+    );
+    expect(lastSvg).toContain('ERR');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('new worktree tile renders live current Herdr space and creates worktree on keyDown', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent = [];
+    const wtCalls = [];
+    let spaceName = 'web-logged-in';
+    let spaceId = 'w1';
+
+    const controller = createPluginController({
+      send: (msg) => sent.push(msg),
+      fetchSnapshot: async () => ({
+        agents: [],
+        focus: {
+          paneId: `${spaceId}:p1`,
+          workspaceId: spaceId,
+          tabId: `${spaceId}:t1`,
+          cwd: `/Users/hpost/Code/${spaceName}`,
+          workspaceLabel: spaceName,
+          isGitRepo: true,
+        },
+      }),
+      createWorktree: async (opts) => {
+        wtCalls.push(opts);
+        return { ok: true, workspaceId: 'w99' };
+      },
+      feedbackMs: 500,
+    });
+
+    await controller.handleMessage({
+      event: 'willAppear',
+      action: 'cc.femto.streamdock.herdr.worktree',
+      context: 'ctx-wt',
+      payload: { settings: { base: 'main', focus: true } },
+    });
+    await controller.refresh();
+
+    let svg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-wt').at(-1).payload.image,
+    );
+    expect(svg).toContain('WORKTREE');
+    expect(svg).toContain('web');
+
+    // Switch active space and refresh
+    spaceName = 'fastly';
+    spaceId = 'w4';
+    await controller.refresh();
+    svg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-wt').at(-1).payload.image,
+    );
+    expect(svg).toContain('fastly');
+
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-wt', payload: {} });
+    expect(wtCalls).toEqual([
+      {
+        workspaceId: 'w4',
+        cwd: '/Users/hpost/Code/fastly',
+        base: 'main',
+        focus: true,
+      },
+    ]);
+
+    // Rapid re-press + willDisappear cleans up timer without rendering after removal
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-wt', payload: {} });
+    const countBeforeDisappear = sent.length;
+    await controller.handleMessage({ event: 'willDisappear', context: 'ctx-wt', payload: {} });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(sent.length).toBe(countBeforeDisappear);
+  } finally {
+    vi.useRealTimers();
+  }
+});
