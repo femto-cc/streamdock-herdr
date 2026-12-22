@@ -294,14 +294,14 @@ const PAGE_HTML = `<!doctype html>
       }
     }
 
-    async function runWorkflow(workflowJson, label) {
-      if (!workflowJson) return;
+    async function runWorkflow(workflowId, label) {
+      if (!workflowId) return;
       document.getElementById('log').textContent = 'Running ' + label + '…';
       try {
         const res = await fetch('/api/workflow', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: workflowJson,
+          body: JSON.stringify({ id: workflowId }),
         });
         const data = await res.json();
         document.getElementById('log').textContent = data.ok
@@ -349,7 +349,7 @@ const PAGE_HTML = `<!doctype html>
         const btn = el.children[i];
         btn.title = t.label;
         btn.dataset.paneId = t.paneId || '';
-        btn.dataset.workflow = t.workflow ? JSON.stringify(t.workflow) : '';
+        btn.dataset.workflow = t.workflowId || '';
         btn.dataset.label = t.label;
         const sig = (rasterMode ? 'R' + px : 'V') + '|' + t.svg;
         if (btn.dataset.sig === sig) return;
@@ -442,6 +442,40 @@ function buildSpecialTiles(agents, offline, style) {
   ];
 }
 
+const WORKFLOW_PRESETS = {
+  'split-right': { kind: 'split', direction: 'right', command: '', focus: true },
+  'split-down': { kind: 'split', direction: 'down', command: '', focus: true },
+  'hunk-diff': {
+    kind: 'split',
+    direction: 'right',
+    command: 'hunk diff --watch --wrap',
+    focus: true,
+  },
+  'new-worktree': { kind: 'worktree', focus: true },
+};
+
+function resolveWorkflowPreset(id) {
+  const key = String(id || '');
+  return Object.hasOwn(WORKFLOW_PRESETS, key) ? WORKFLOW_PRESETS[key] : null;
+}
+
+function isAllowedWorkflowRequest(req, port = PORT) {
+  const headers = req?.headers || {};
+  const host = String(headers.host || '').toLowerCase();
+  const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  if (!allowedHosts.has(host)) return false;
+
+  const contentType = String(headers['content-type'] || '').toLowerCase();
+  if (!contentType.startsWith('application/json')) return false;
+
+  const origin = headers.origin ? String(headers.origin).toLowerCase() : '';
+  if (origin && !new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]).has(origin)) {
+    return false;
+  }
+
+  return true;
+}
+
 function buildWorkflowTiles(focus, offline, style) {
   const splitReady = !offline && Boolean(focus?.paneId);
   const wtReady = !offline && Boolean(focus?.workspaceId || focus?.cwd);
@@ -473,27 +507,22 @@ function buildWorkflowTiles(focus, offline, style) {
   return [
     {
       label: 'Split Right (vertical)',
-      workflow: { kind: 'split', direction: 'right', command: '', focus: true },
+      workflowId: 'split-right',
       svg: renderWorkflowSvg(splitRightCfg, { ready: splitReady }, offline, style),
     },
     {
       label: 'Split Down (horizontal)',
-      workflow: { kind: 'split', direction: 'down', command: '', focus: true },
+      workflowId: 'split-down',
       svg: renderWorkflowSvg(splitDownCfg, { ready: splitReady }, offline, style),
     },
     {
       label: 'Split Right + hunk diff --watch --wrap',
-      workflow: {
-        kind: 'split',
-        direction: 'right',
-        command: 'hunk diff --watch --wrap',
-        focus: true,
-      },
+      workflowId: 'hunk-diff',
       svg: renderWorkflowSvg(hunkCfg, { ready: splitReady }, offline, style),
     },
     {
       label: spaceLabel ? `New Worktree (${spaceLabel})` : 'New Worktree',
-      workflow: { kind: 'worktree', focus: true },
+      workflowId: 'new-worktree',
       svg: renderWorkflowSvg(wtCfg, { ready: wtReady, workspaceLabel: spaceLabel }, offline, style),
     },
   ];
@@ -542,6 +571,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/workflow') {
+    if (!isAllowedWorkflowRequest(req, PORT)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Forbidden' }));
+      return;
+    }
     let body = '';
     req.on('data', (chunk) => {
       body += chunk;
@@ -549,23 +583,29 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       try {
         const payload = JSON.parse(body || '{}');
+        const preset = resolveWorkflowPreset(payload.id);
+        if (!preset) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: 'Unknown workflow preset' }));
+          return;
+        }
         const snapshot = await fetchSnapshot();
         const focus = snapshot?.focus || null;
         let result = { ok: false, error: 'Herdr offline or unfocused' };
-        if (payload.kind === 'split' && focus?.paneId) {
+        if (preset.kind === 'split' && focus?.paneId) {
           result = await splitPane({
             paneId: focus.paneId,
-            direction: payload.direction === 'down' ? 'down' : 'right',
+            direction: preset.direction,
             cwd: focus.cwd || '',
-            focus: payload.focus !== false,
-            command: String(payload.command || ''),
+            focus: preset.focus,
+            command: preset.command,
           });
-        } else if (payload.kind === 'worktree' && (focus?.workspaceId || focus?.cwd)) {
+        } else if (preset.kind === 'worktree' && (focus?.workspaceId || focus?.cwd)) {
           result = await createWorktree({
             workspaceId: focus.workspaceId || '',
             cwd: focus.cwd || '',
-            base: String(payload.base || ''),
-            focus: payload.focus !== false,
+            base: '',
+            focus: preset.focus,
           });
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -601,6 +641,13 @@ const server = http.createServer(async (req, res) => {
   res.end('Not found');
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Herdr StreamDock live preview running at http://127.0.0.1:${PORT}`);
-});
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Herdr StreamDock live preview running at http://127.0.0.1:${PORT}`);
+  });
+}
+
+module.exports = {
+  isAllowedWorkflowRequest,
+  resolveWorkflowPreset,
+};

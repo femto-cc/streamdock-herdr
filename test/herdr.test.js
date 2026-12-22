@@ -9,7 +9,6 @@ import {
   parseSnapshotState,
   sortAgents,
   splitPane,
-  tokenizeCommand,
 } from '../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr.js';
 
 test('normalizeStatus maps herdr agent statuses into WAIT, DONE, RUN, IDLE, ERR', () => {
@@ -237,27 +236,7 @@ test('fetchSnapshot returns sorted agents and focus, or null on failure', async 
   expect(await fetchSnapshot(failExec)).toBeNull();
 });
 
-test('tokenizeCommand handles plain args, quotes, escapes, and blank input', () => {
-  expect(tokenizeCommand('hunk diff --watch --wrap')).toEqual([
-    'hunk',
-    'diff',
-    '--watch',
-    '--wrap',
-  ]);
-  expect(tokenizeCommand('hunk diff --theme "dark plus" --title \'my diff\'')).toEqual([
-    'hunk',
-    'diff',
-    '--theme',
-    'dark plus',
-    '--title',
-    'my diff',
-  ]);
-  expect(tokenizeCommand('echo hello\\ world')).toEqual(['echo', 'hello world']);
-  expect(tokenizeCommand('   ')).toEqual([]);
-  expect(tokenizeCommand('')).toEqual([]);
-});
-
-test('splitPane splits pane with cwd and optional chained pane run command', async () => {
+test('splitPane splits pane with cwd and passes trimmed command verbatim to pane run preserving quotes', async () => {
   const calls = [];
   const execFn = async (_bin, args) => {
     calls.push(args);
@@ -273,7 +252,7 @@ test('splitPane splits pane with cwd and optional chained pane run command', asy
       direction: 'right',
       cwd: '/Users/hpost/Code/streamdock-herdr',
       focus: true,
-      command: 'hunk diff --watch --wrap',
+      command: '  hunk diff --theme "dark plus" --watch --wrap  ',
     },
     execFn,
   );
@@ -289,7 +268,7 @@ test('splitPane splits pane with cwd and optional chained pane run command', asy
       '/Users/hpost/Code/streamdock-herdr',
       '--focus',
     ],
-    ['pane', 'run', 'w2:p9', 'hunk', 'diff', '--watch', '--wrap'],
+    ['pane', 'run', 'w2:p9', 'hunk diff --theme "dark plus" --watch --wrap'],
   ]);
 
   // Blank command skips pane run and respects --no-focus

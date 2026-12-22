@@ -151,52 +151,6 @@ async function focusAgent(paneId, execFn = execFileAsync) {
   }
 }
 
-function tokenizeCommand(commandStr) {
-  const input = String(commandStr || '').trim();
-  if (!input) return [];
-  const tokens = [];
-  let current = '';
-  let quote = null;
-  let escaping = false;
-
-  for (let i = 0; i < input.length; i += 1) {
-    const ch = input[i];
-    if (escaping) {
-      current += ch;
-      escaping = false;
-      continue;
-    }
-    if (ch === '\\' && quote !== "'") {
-      escaping = true;
-      continue;
-    }
-    if (quote) {
-      if (ch === quote) {
-        quote = null;
-      } else {
-        current += ch;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (/\s/.test(ch)) {
-      if (current.length > 0) {
-        tokens.push(current);
-        current = '';
-      }
-      continue;
-    }
-    current += ch;
-  }
-
-  if (escaping) current += '\\';
-  if (current.length > 0) tokens.push(current);
-  return tokens;
-}
-
 async function splitPane(
   { paneId = '', direction = 'right', cwd = '', focus = true, command = '' } = {},
   execFn = execFileAsync,
@@ -212,13 +166,15 @@ async function splitPane(
     const { stdout } = await execFn(resolveHerdrBin(), args, { timeout: 4000 });
     const parsed = JSON.parse(stdout || '{}');
     const newPaneId = String(parsed?.result?.pane?.pane_id || '');
-    const tokens = tokenizeCommand(command);
+    const trimmedCommand = String(command || '').trim();
 
-    if (tokens.length > 0) {
+    if (trimmedCommand) {
       if (!newPaneId) {
         return { ok: false, error: 'pane split did not return a pane_id' };
       }
-      await execFn(resolveHerdrBin(), ['pane', 'run', newPaneId, ...tokens], { timeout: 4000 });
+      await execFn(resolveHerdrBin(), ['pane', 'run', newPaneId, trimmedCommand], {
+        timeout: 4000,
+      });
     }
 
     return { ok: true, paneId: newPaneId };
@@ -259,7 +215,6 @@ module.exports = {
   fetchSnapshot,
   fetchAgents,
   focusAgent,
-  tokenizeCommand,
   splitPane,
   createWorktree,
   resolveHerdrBin,
