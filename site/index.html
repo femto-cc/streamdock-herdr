@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>streamdock-herdr — Live Herdr AI Agents on LCD Macro Keys</title>
+    <meta
+      name="description"
+      content="A .sdPlugin that puts your live Herdr AI coding agents on programmable LCD keys. Press any key to focus that agent pane. Works with VSD Craft, Elgato Stream Deck, and OpenDeck."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://esm.sh/three@0.172.0",
+          "three/addons/": "https://esm.sh/three@0.172.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="#top">
+          <img src="./favicon.svg" alt="" width="24" height="24" />
+          <span>streamdock-herdr</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#tiles">Tiles</a>
+          <a href="#themes">Themes</a>
+          <a href="#install">Install</a>
+          <a
+            class="nav-ext"
+            href="https://github.com/hpost/streamdock-herdr"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1>Your Herdr agents, under glass.</h1>
+            <p class="hero-lead">
+              A <code>.sdPlugin</code> that polls <code>herdr api snapshot</code> every 750ms and
+              renders live coding agents onto programmable LCD keys. Press any key to jump straight
+              to that pane.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#install">Install plugin</a>
+              <a
+                class="btn btn-secondary"
+                href="https://herdr.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                About Herdr
+              </a>
+            </div>
+            <dl class="hero-specs">
+              <div>
+                <dt>Poll interval</dt>
+                <dd>750ms</dd>
+              </div>
+              <div>
+                <dt>Tile actions</dt>
+                <dd>4 built-in</dd>
+              </div>
+              <div>
+                <dt>Themes</dt>
+                <dd>6 live styles</dd>
+              </div>
+              <div>
+                <dt>Hosts</dt>
+                <dd>VSD Craft · Elgato · OpenDeck</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="hero-stage-wrap">
+            <div class="hero-stage" id="hero-stage">
+              <div
+                class="deck-canvas-host"
+                id="deck-canvas"
+                role="region"
+                aria-label="Interactive 3D StreamDock 293V3 model"
+              ></div>
+              <div
+                class="deck-kbd-controls"
+                id="deck-kbd-controls"
+                role="group"
+                aria-label="StreamDock 293V3 keyboard controls"
+              ></div>
+              <div class="deck-fallback" id="deck-fallback" hidden>
+                <div class="fallback-bezel">
+                  <div class="fallback-grid" id="fallback-grid"></div>
+                </div>
+              </div>
+              <div class="stage-hint" id="stage-hint">Drag to inspect · Click any key to focus</div>
+            </div>
+
+            <div class="stage-controls">
+              <div class="theme-pills" id="hero-themes" role="group" aria-label="3D deck theme"></div>
+              <button class="sim-toggle" id="sim-toggle" type="button" aria-pressed="true">
+                <span class="sim-dot" aria-hidden="true"></span>
+                <span id="sim-toggle-label">Live simulation</span>
+              </button>
+            </div>
+
+            <div class="readout-bar" aria-live="polite">
+              <span class="readout-prompt">$</span>
+              <code id="hero-readout">herdr agent focus w1:p1</code>
+              <span class="readout-meta" id="hero-readout-meta">Key 01 · WAIT · streamdock-herdr</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="tiles">
+        <div class="container">
+          <div class="section-head">
+            <h2>Four tile types for any fleet size</h2>
+            <p>
+              Mix and match actions across one or more pages in VSD Craft, Elgato Stream Deck, or
+              OpenDeck. Every preview below renders live from the plugin's SVG engine in your active
+              theme.
+            </p>
+          </div>
+          <div class="tile-grid" id="tile-showcase"></div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="themes">
+        <div class="container">
+          <div class="section-head">
+            <h2>Six built-in themes</h2>
+            <p>
+              Switch per key or across your whole deck from the property inspector. Compare all five
+              agent states side by side, or load any theme directly onto the 3D 293V3 above.
+            </p>
+          </div>
+          <div class="theme-list" id="theme-showcase"></div>
+        </div>
+      </section>
+
+      <section class="section" id="install">
+        <div class="container">
+          <div class="section-head">
+            <h2>Install on your host app</h2>
+            <p>
+              Requires <code>herdr</code> on your <code>PATH</code> and a StreamDock, Elgato Stream
+              Deck, or OpenDeck host. Pick your operating system and host software for the exact
+              commands.
+            </p>
+          </div>
+
+          <div class="install-panel">
+            <div class="install-selectors">
+              <div class="selector-group">
+                <span class="selector-label">Operating system</span>
+                <div class="seg-control" id="os-tabs" role="group" aria-label="Operating system"></div>
+              </div>
+              <div class="selector-group">
+                <span class="selector-label">Host app</span>
+                <div class="seg-control" id="host-tabs" role="group" aria-label="Host application"></div>
+              </div>
+            </div>
+
+            <div class="code-box">
+              <div class="code-box-head">
+                <span class="code-box-title" id="install-title">macOS · VSD Craft / StreamDock</span>
+                <button class="copy-btn" id="copy-btn" type="button">Copy</button>
+              </div>
+              <pre class="code-pre"><code id="install-commands"></code></pre>
+            </div>
+
+            <div class="install-meta">
+              <div class="install-meta-row">
+                <span class="meta-key">Plugin path</span>
+                <code class="meta-val" id="install-dest"></code>
+              </div>
+              <div class="install-meta-row">
+                <span class="meta-key">Next step</span>
+                <span class="meta-val" id="install-note"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="compat-strip">
+            <div class="compat-item">
+              <h3>VSD Craft &amp; StreamDock</h3>
+              <p>
+                macOS and Windows. Mirabox OEM decks and rebrands sold as VSDinside, Mirabox,
+                TreasLin, Ajazz, and FHOOU (N3, N4, N4 Pro, 293, 293S, 293V3, and other
+                <code>.sdPlugin</code> models).
+              </p>
+            </div>
+            <div class="compat-item">
+              <h3>Elgato Stream Deck 6.5+</h3>
+              <p>
+                macOS and Windows. Stream Deck Mini, MK.2, XL, Stream Deck +, and compatible
+                Elgato hardware.
+              </p>
+            </div>
+            <div class="compat-item">
+              <h3>OpenDeck</h3>
+              <p>
+                Linux, macOS, and Windows. Open-source host supporting Mirabox, VSDinside, and
+                Elgato decks without vendor software.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <span class="footer-name">streamdock-herdr</span>
+          <span class="footer-ver">v0.1.0 · cc.femto.streamdock.herdr.sdPlugin</span>
+        </div>
+        <div class="footer-right">
+          <span>Preview without hardware: <code>npm run preview</code></span>
+          <a href="https://github.com/hpost/streamdock-herdr" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://herdr.dev" target="_blank" rel="noopener noreferrer">herdr.dev</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -8,7 +8,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "install-plugin": "bash scripts/install.sh",
-    "preview": "node scripts/preview-server.js"
+    "preview": "node scripts/preview-server.js",
+    "sync:site": "node scripts/sync-site-render.js"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
