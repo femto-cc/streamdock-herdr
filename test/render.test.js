@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
 import {
   renderKey,
+  renderSummaryKey,
+  renderSummarySvg,
   renderTileDataUri,
   renderTileSvg,
 } from '../cc.femto.streamdock.herdr.sdPlugin/plugin/render.js';
@@ -79,4 +81,34 @@ test('supports all six tile styles with distinct SVG outputs and renderKeys', ()
   const keys = new Set(styles.map((s) => renderKey(agent, 1, false, s)));
   expect(svgs.size).toBe(styles.length);
   expect(keys.size).toBe(styles.length);
+});
+
+test('renders triage and overflow empty states and badge overlays', () => {
+  expect(renderTileSvg(null, 0, false, 'herdr', { mode: 'triage' })).toContain('ALL CLEAR');
+  expect(renderTileSvg(null, 0, false, 'herdr', { mode: 'overflow' })).toContain('OVERFLOW');
+
+  const agent = {
+    paneId: 'w1:p1',
+    agent: 'omp',
+    status: 'WAIT',
+    focused: false,
+    project: 'herdr',
+    title: '',
+  };
+  const svg = renderTileSvg(agent, 0, false, 'herdr', {
+    mode: 'overflow',
+    badge: '2/4',
+    alert: true,
+  });
+  expect(svg).toContain('2/4');
+  expect(svg).toContain('#F97316');
+});
+
+test('renders fleet summary SVG and distinct keys', () => {
+  const counts = { wait: 2, run: 3, done: 1, err: 1, idle: 0, total: 7 };
+  const svg = renderSummarySvg(counts, false);
+  expect(svg).toContain('7 AGENTS');
+  expect(svg).toContain('#F97316');
+  expect(renderSummaryKey(counts, false)).not.toBe(renderSummaryKey(counts, true));
+  expect(renderSummarySvg(counts, true)).toContain('OFFLINE');
 });

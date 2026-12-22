@@ -12,6 +12,42 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Display a live Herdr AI agent slot and focus it on press",
       "UUID": "cc.femto.streamdock.herdr.slot"
+    },
+    {
+      "Icon": "static/icon.svg",
+      "Name": "Herdr Next Waiting",
+      "States": [
+        {
+          "Image": "static/icon.svg"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Display the top waiting or error Herdr agent and focus it on press",
+      "UUID": "cc.femto.streamdock.herdr.triage"
+    },
+    {
+      "Icon": "static/icon.svg",
+      "Name": "Herdr Overflow Cycler",
+      "States": [
+        {
+          "Image": "static/icon.svg"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Cycle through Herdr agents beyond visible slots (press: focus, double/long press: next)",
+      "UUID": "cc.femto.streamdock.herdr.overflow"
+    },
+    {
+      "Icon": "static/icon.svg",
+      "Name": "Herdr Fleet Summary",
+      "States": [
+        {
+          "Image": "static/icon.svg"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Display counts of all Herdr agents by status and focus top waiting/error agent on press",
+      "UUID": "cc.femto.streamdock.herdr.summary"
     }
   ],
   "SDKVersion": 2,

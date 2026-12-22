@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 const http = require('node:http');
 const { fetchAgents, focusAgent } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr');
-const { renderTileSvg } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/render');
+const {
+  renderSummarySvg,
+  renderTileSvg,
+} = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/render');
 
 const PORT = Number(process.env.PORT || 4847);
 
@@ -231,6 +234,13 @@ const PAGE_HTML = `<!doctype html>
         <div id="grid-293v3" class="lcd-grid cols-5" data-px="112"></div>
       </div>
     </section>
+
+    <section class="deck-card">
+      <h2>Special Tiles (Next Waiting · Overflow Cycler · Fleet Summary)</h2>
+      <div class="chassis">
+        <div id="grid-special" class="lcd-grid cols-3" data-px="112"></div>
+      </div>
+    </section>
   </main>
   <div id="log">Ready. Click any occupied key to focus that agent in Herdr.</div>
 
@@ -330,6 +340,7 @@ const PAGE_HTML = `<!doctype html>
         syncGrid(document.getElementById('grid-293s'), data.s293);
         syncGrid(document.getElementById('grid-elgato'), data.s293);
         syncGrid(document.getElementById('grid-293v3'), data.s293);
+        syncGrid(document.getElementById('grid-special'), data.special);
       } catch (err) {
         document.getElementById('meta').innerHTML = '<span class="pill off">SERVER ERROR</span>';
       }
@@ -340,6 +351,58 @@ const PAGE_HTML = `<!doctype html>
   </script>
 </body>
 </html>`;
+
+function getFleetCounts(agents) {
+  const counts = { wait: 0, run: 0, done: 0, err: 0, idle: 0, total: agents.length };
+  for (const a of agents) {
+    if (a.status === 'WAIT') counts.wait += 1;
+    else if (a.status === 'RUN') counts.run += 1;
+    else if (a.status === 'DONE') counts.done += 1;
+    else if (a.status === 'ERR') counts.err += 1;
+    else counts.idle += 1;
+  }
+  return counts;
+}
+
+function buildSpecialTiles(agents, offline, style) {
+  const waiting = offline ? [] : agents.filter((a) => a.status === 'WAIT' || a.status === 'ERR');
+  const triageAgent = waiting[0] || null;
+  const overflow = offline ? [] : agents.slice(6);
+  const overflowAgent = overflow[0] || null;
+  const hasHiddenAlert = overflow.slice(1).some((a) => a.status === 'WAIT' || a.status === 'ERR');
+  const counts = offline ? null : getFleetCounts(agents);
+  const summaryTarget = triageAgent || (offline ? null : agents[0] || null);
+
+  return [
+    {
+      paneId: triageAgent ? triageAgent.paneId : null,
+      label: triageAgent
+        ? `Next Waiting: ${triageAgent.project} (1/${waiting.length})`
+        : 'Next Waiting (All Clear)',
+      svg: renderTileSvg(triageAgent, 0, offline, style, {
+        mode: 'triage',
+        badge: waiting.length > 0 ? `1/${waiting.length}` : '',
+        alert: waiting.length > 1,
+      }),
+    },
+    {
+      paneId: overflowAgent ? overflowAgent.paneId : null,
+      label: overflowAgent
+        ? `Overflow Cycler: ${overflowAgent.project} (1/${overflow.length})`
+        : 'Overflow Cycler (+0)',
+      svg: renderTileSvg(overflowAgent, 0, offline, style, {
+        mode: 'overflow',
+        badge: overflow.length > 0 ? `1/${overflow.length}` : '',
+        alert: hasHiddenAlert,
+      }),
+    },
+    {
+      paneId: summaryTarget ? summaryTarget.paneId : null,
+      label: offline ? 'Fleet Summary (Offline)' : `Fleet Summary (${agents.length} agents)`,
+      svg: renderSummarySvg(counts, offline, style),
+    },
+  ];
+}
 
 function buildTiles(agents, count, offline, style) {
   return Array.from({ length: count }, (_, idx) => {
@@ -375,6 +438,7 @@ const server = http.createServer(async (req, res) => {
         totalAgents: list.length,
         n3: buildTiles(list, 6, offline, style),
         s293: buildTiles(list, 15, offline, style),
+        special: buildSpecialTiles(list, offline, style),
       }),
     );
     return;

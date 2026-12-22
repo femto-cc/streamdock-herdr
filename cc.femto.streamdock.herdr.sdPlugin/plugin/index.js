@@ -1,9 +1,22 @@
 const WebSocket = require('ws');
 const { fetchAgents: defaultFetchAgents, focusAgent: defaultFocusAgent } = require('./herdr');
 const { createSlotManager } = require('./slots');
-const { DEFAULT_STYLE, normalizeStyle, renderKey, renderTileDataUri } = require('./render');
+const {
+  DEFAULT_STYLE,
+  normalizeStyle,
+  renderKey,
+  renderTileDataUri,
+  renderSummaryKey,
+  renderSummaryDataUri,
+} = require('./render');
 
 const POLL_INTERVAL_MS = 750;
+const ACTION_SLOT = 'cc.femto.streamdock.herdr.slot';
+const ACTION_TRIAGE = 'cc.femto.streamdock.herdr.triage';
+const ACTION_OVERFLOW = 'cc.femto.streamdock.herdr.overflow';
+const ACTION_SUMMARY = 'cc.femto.streamdock.herdr.summary';
+const DEFAULT_LONG_PRESS_MS = 450;
+const DEFAULT_DOUBLE_PRESS_MS = 300;
 
 function parseCliArgs(argv) {
   const out = {};
@@ -17,36 +30,176 @@ function parseCliArgs(argv) {
   return out;
 }
 
+function resolveAction(action) {
+  if (action === ACTION_TRIAGE || action === ACTION_OVERFLOW || action === ACTION_SUMMARY) {
+    return action;
+  }
+  return ACTION_SLOT;
+}
+
+function getTriageAgents(agents) {
+  if (!Array.isArray(agents)) return [];
+  return agents.filter((a) => a.status === 'WAIT' || a.status === 'ERR');
+}
+
+function getFleetCounts(agents) {
+  const counts = { wait: 0, run: 0, done: 0, err: 0, idle: 0, total: 0 };
+  if (!Array.isArray(agents)) return counts;
+  counts.total = agents.length;
+  for (const agent of agents) {
+    if (agent.status === 'WAIT') counts.wait += 1;
+    else if (agent.status === 'RUN') counts.run += 1;
+    else if (agent.status === 'DONE') counts.done += 1;
+    else if (agent.status === 'ERR') counts.err += 1;
+    else counts.idle += 1;
+  }
+  return counts;
+}
+
 function createPluginController({
   send,
   fetchAgents = defaultFetchAgents,
   focusAgent = defaultFocusAgent,
+  longPressMs = DEFAULT_LONG_PRESS_MS,
+  doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
 }) {
   const slots = createSlotManager();
+  const actionsByContext = new Map();
+  const overflowStateByContext = new Map();
   const lastRenderKey = new Map();
   let lastAgents = null;
   let offline = false;
   let tileStyle = DEFAULT_STYLE;
 
-  function renderContext(context) {
-    const slot = slots.getSlot(context);
-    if (!slot) return;
-    const agent = offline ? null : slots.resolveAgent(context, lastAgents);
-    const key = renderKey(agent, slot, offline, tileStyle);
+  function getMaxSlot() {
+    let max = 0;
+    for (const [, slot] of slots.entries()) {
+      if (slot > max) max = slot;
+    }
+    return max;
+  }
+
+  function getOverflowAgents() {
+    if (!Array.isArray(lastAgents)) return [];
+    return lastAgents.slice(getMaxSlot());
+  }
+
+  function getOrCreateOverflowState(context) {
+    let state = overflowStateByContext.get(context);
+    if (!state) {
+      state = {
+        index: 0,
+        longPressTimer: null,
+        pendingClickTimer: null,
+        longPressFired: false,
+        doublePressConsumed: false,
+      };
+      overflowStateByContext.set(context, state);
+    }
+    return state;
+  }
+
+  function clearOverflowTimers(state) {
+    if (!state) return;
+    if (state.longPressTimer) {
+      clearTimeout(state.longPressTimer);
+      state.longPressTimer = null;
+    }
+    if (state.pendingClickTimer) {
+      clearTimeout(state.pendingClickTimer);
+      state.pendingClickTimer = null;
+    }
+  }
+
+  function resolveOverflowAgent(context) {
+    const list = getOverflowAgents();
+    const state = getOrCreateOverflowState(context);
+    if (list.length === 0) {
+      state.index = 0;
+      return { agent: null, index: 0, total: 0, hasHiddenAlert: false };
+    }
+    const index = state.index % list.length;
+    state.index = index;
+    const hasHiddenAlert = list.some(
+      (a, i) => i !== index && (a.status === 'WAIT' || a.status === 'ERR'),
+    );
+    return { agent: list[index], index, total: list.length, hasHiddenAlert };
+  }
+
+  function advanceOverflow(context) {
+    const list = getOverflowAgents();
+    if (list.length <= 1) return;
+    const state = getOrCreateOverflowState(context);
+    state.index = (state.index + 1) % list.length;
+    renderContext(context);
+  }
+
+  function sendImageIfChanged(context, key, image) {
     if (lastRenderKey.get(context) === key) return;
     lastRenderKey.set(context, key);
     send({
       event: 'setImage',
       context,
       payload: {
-        image: renderTileDataUri(agent, slot, offline, tileStyle),
+        image,
         target: 0,
       },
     });
   }
 
+  function renderContext(context) {
+    const action = actionsByContext.get(context);
+    if (!action) return;
+
+    if (action === ACTION_TRIAGE) {
+      const waiting = offline ? [] : getTriageAgents(lastAgents);
+      const agent = waiting[0] ?? null;
+      const options = {
+        mode: 'triage',
+        badge: waiting.length > 0 ? `1/${waiting.length}` : '',
+        alert: waiting.length > 1,
+      };
+      const key = renderKey(agent, 0, offline, tileStyle, options);
+      sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
+      return;
+    }
+
+    if (action === ACTION_OVERFLOW) {
+      const { agent, index, total, hasHiddenAlert } = offline
+        ? { agent: null, index: 0, total: 0, hasHiddenAlert: false }
+        : resolveOverflowAgent(context);
+      const options = {
+        mode: 'overflow',
+        badge: total > 0 ? `${index + 1}/${total}` : '',
+        alert: hasHiddenAlert,
+      };
+      const key = renderKey(agent, 0, offline, tileStyle, options);
+      sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
+      return;
+    }
+
+    if (action === ACTION_SUMMARY) {
+      const counts = offline ? null : getFleetCounts(lastAgents);
+      const key = renderSummaryKey(counts, offline, tileStyle);
+      sendImageIfChanged(context, key, renderSummaryDataUri(counts, offline, tileStyle));
+      return;
+    }
+
+    const slot = slots.getSlot(context);
+    if (!slot) return;
+    const agent = offline ? null : slots.resolveAgent(context, lastAgents);
+    const key = renderKey(agent, slot, offline, tileStyle);
+    sendImageIfChanged(context, key, renderTileDataUri(agent, slot, offline, tileStyle));
+  }
+
+  function renderOverflowContexts() {
+    for (const [ctx, action] of actionsByContext.entries()) {
+      if (action === ACTION_OVERFLOW) renderContext(ctx);
+    }
+  }
+
   function renderAll() {
-    for (const [context] of slots.entries()) {
+    for (const context of actionsByContext.keys()) {
       renderContext(context);
     }
   }
@@ -63,24 +216,47 @@ function createPluginController({
     renderAll();
   }
 
+  async function focusCurrentOverflow(context) {
+    if (offline || !lastAgents) return;
+    const { agent } = resolveOverflowAgent(context);
+    if (agent?.paneId) {
+      await focusAgent(agent.paneId);
+    }
+  }
+
   async function handleMessage(msg) {
     if (!msg?.event) return;
     const { event, context, payload } = msg;
 
     if (event === 'willAppear') {
-      const { slot, reassigned } = slots.register(context, payload?.settings);
-      if (reassigned) {
-        send({ event: 'setSettings', context, payload: { slot } });
+      const action = resolveAction(msg.action);
+      actionsByContext.set(context, action);
+      if (action === ACTION_SLOT) {
+        const { slot, reassigned } = slots.register(context, payload?.settings);
+        if (reassigned) {
+          send({ event: 'setSettings', context, payload: { slot } });
+        }
+      } else if (action === ACTION_OVERFLOW) {
+        getOrCreateOverflowState(context);
       }
       lastRenderKey.delete(context);
-      if (lastAgents !== null) renderContext(context);
+      if (lastAgents !== null) {
+        renderContext(context);
+        if (action === ACTION_SLOT) renderOverflowContexts();
+      }
     } else if (event === 'didReceiveSettings') {
-      const { slot, reassigned } = slots.updateSettings(context, payload?.settings);
-      if (reassigned) {
-        send({ event: 'setSettings', context, payload: { slot } });
+      const action = actionsByContext.get(context) || resolveAction(msg.action);
+      if (action === ACTION_SLOT) {
+        const { slot, reassigned } = slots.updateSettings(context, payload?.settings);
+        if (reassigned) {
+          send({ event: 'setSettings', context, payload: { slot } });
+        }
       }
       lastRenderKey.delete(context);
-      if (lastAgents !== null) renderContext(context);
+      if (lastAgents !== null) {
+        renderContext(context);
+        if (action === ACTION_SLOT) renderOverflowContexts();
+      }
     } else if (event === 'didReceiveGlobalSettings') {
       const nextStyle = normalizeStyle(payload?.settings?.style);
       if (nextStyle !== tileStyle) {
@@ -88,14 +264,87 @@ function createPluginController({
         if (lastAgents !== null) renderAll();
       }
     } else if (event === 'willDisappear') {
+      const action = actionsByContext.get(context);
+      actionsByContext.delete(context);
       slots.unregister(context);
+      const overflowState = overflowStateByContext.get(context);
+      if (overflowState) {
+        clearOverflowTimers(overflowState);
+        overflowStateByContext.delete(context);
+      }
       lastRenderKey.delete(context);
+      if (action === ACTION_SLOT && lastAgents !== null) {
+        renderOverflowContexts();
+      }
     } else if (event === 'keyDown') {
       if (offline || !lastAgents) return;
+      const action = actionsByContext.get(context) || resolveAction(msg.action);
+
+      if (action === ACTION_TRIAGE) {
+        const agent = getTriageAgents(lastAgents)[0];
+        if (agent?.paneId) await focusAgent(agent.paneId);
+        return;
+      }
+
+      if (action === ACTION_SUMMARY) {
+        const triage = getTriageAgents(lastAgents)[0];
+        const target = triage || lastAgents[0];
+        if (target?.paneId) await focusAgent(target.paneId);
+        return;
+      }
+
+      if (action === ACTION_OVERFLOW) {
+        const state = getOrCreateOverflowState(context);
+        if (state.pendingClickTimer) {
+          clearTimeout(state.pendingClickTimer);
+          state.pendingClickTimer = null;
+          state.doublePressConsumed = true;
+          state.longPressFired = false;
+          advanceOverflow(context);
+          return;
+        }
+        state.longPressFired = false;
+        state.doublePressConsumed = false;
+        clearTimeout(state.longPressTimer);
+        state.longPressTimer = setTimeout(() => {
+          state.longPressTimer = null;
+          state.longPressFired = true;
+          advanceOverflow(context);
+        }, longPressMs);
+        return;
+      }
+
       const agent = slots.resolveAgent(context, lastAgents);
       if (agent?.paneId) {
         await focusAgent(agent.paneId);
       }
+    } else if (event === 'keyUp') {
+      const action = actionsByContext.get(context) || resolveAction(msg.action);
+      if (action !== ACTION_OVERFLOW) return;
+      const state = overflowStateByContext.get(context);
+      if (!state) return;
+
+      if (state.longPressTimer) {
+        clearTimeout(state.longPressTimer);
+        state.longPressTimer = null;
+      }
+      if (state.longPressFired || state.doublePressConsumed) {
+        state.longPressFired = false;
+        state.doublePressConsumed = false;
+        return;
+      }
+      if (offline || !lastAgents) return;
+
+      const list = getOverflowAgents();
+      if (list.length <= 1) {
+        await focusCurrentOverflow(context);
+        return;
+      }
+
+      state.pendingClickTimer = setTimeout(() => {
+        state.pendingClickTimer = null;
+        focusCurrentOverflow(context).catch(() => {});
+      }, doublePressMs);
     }
   }
 

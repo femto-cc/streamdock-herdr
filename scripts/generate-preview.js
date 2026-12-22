@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { sortAgents } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/herdr');
 const {
+  renderSummarySvg,
   renderTileSvg,
   VALID_STYLES,
 } = require('../cc.femto.streamdock.herdr.sdPlugin/plugin/render');
@@ -147,6 +148,128 @@ function renderKeys(agents, count, style) {
   }).join('\n');
 }
 
+function getFleetCounts(agents) {
+  const counts = { wait: 0, run: 0, done: 0, err: 0, idle: 0, total: agents.length };
+  for (const a of agents) {
+    if (a.status === 'WAIT') counts.wait += 1;
+    else if (a.status === 'RUN') counts.run += 1;
+    else if (a.status === 'DONE') counts.done += 1;
+    else if (a.status === 'ERR') counts.err += 1;
+    else counts.idle += 1;
+  }
+  return counts;
+}
+
+function buildSimData() {
+  const triageQueue = MOCK_AGENTS_15.filter((a) => a.status === 'WAIT' || a.status === 'ERR');
+  const overflowAgents = MOCK_AGENTS_15.slice(6);
+  const baseCounts = getFleetCounts(MOCK_AGENTS_15);
+  const byStyle = {};
+
+  for (const style of VALID_STYLES) {
+    const overflow = overflowAgents.map((agent, i) => ({
+      label: `Overflow ${i + 1}/${overflowAgents.length}: ${agent.project} (${agent.status})`,
+      svg: renderTileSvg(agent, 0, false, style, {
+        mode: 'overflow',
+        badge: `${i + 1}/${overflowAgents.length}`,
+        alert: overflowAgents.some(
+          (a, idx) => idx !== i && (a.status === 'WAIT' || a.status === 'ERR'),
+        ),
+      }),
+    }));
+
+    const triage = [
+      ...triageQueue.map((agent, i) => {
+        const remaining = triageQueue.length - i;
+        return {
+          label: `Next Waiting (1/${remaining}): ${agent.project} (${agent.status})`,
+          svg: renderTileSvg(agent, 0, false, style, {
+            mode: 'triage',
+            badge: `1/${remaining}`,
+            alert: remaining > 1,
+          }),
+        };
+      }),
+      {
+        label: 'Next Waiting: ALL CLEAR (0 WAIT)',
+        svg: renderTileSvg(null, 0, false, style, { mode: 'triage' }),
+      },
+    ];
+
+    const summary = [
+      {
+        label: `Fleet Summary (${baseCounts.wait} WAIT · ${baseCounts.err} ERR)`,
+        svg: renderSummarySvg(baseCounts, false, style),
+      },
+      {
+        label: `Fleet Summary (0 WAIT · ${baseCounts.err} ERR)`,
+        svg: renderSummarySvg(
+          { ...baseCounts, wait: 0, run: baseCounts.run + baseCounts.wait },
+          false,
+          style,
+        ),
+      },
+      {
+        label: 'Fleet Summary (0 WAIT · 0 ERR)',
+        svg: renderSummarySvg(
+          {
+            ...baseCounts,
+            wait: 0,
+            err: 0,
+            done: baseCounts.done + baseCounts.wait + baseCounts.err,
+          },
+          false,
+          style,
+        ),
+      },
+    ];
+
+    byStyle[style] = { overflow, triage, summary };
+  }
+  return byStyle;
+}
+
+const SIM_DATA = buildSimData();
+
+function renderSpecialKeys(style) {
+  const sim = SIM_DATA[style];
+  const tiles = [
+    {
+      simKind: 'triage',
+      label: sim.triage[0].label,
+      svg: sim.triage[0].svg,
+    },
+    {
+      simKind: '',
+      label: 'Next Waiting (All Clear)',
+      svg: renderTileSvg(null, 0, false, style, { mode: 'triage' }),
+    },
+    {
+      simKind: 'overflow',
+      label: sim.overflow[0].label,
+      svg: sim.overflow[0].svg,
+    },
+    {
+      simKind: '',
+      label: 'Overflow Cycler (Empty)',
+      svg: renderTileSvg(null, 0, false, style, { mode: 'overflow' }),
+    },
+    {
+      simKind: 'summary',
+      label: sim.summary[0].label,
+      svg: sim.summary[0].svg,
+    },
+  ];
+  return tiles
+    .map(({ simKind, label, svg }) => {
+      const simAttr = simKind ? ` data-sim="${simKind}" data-style="${style}"` : '';
+      const clickAttr =
+        simKind === 'overflow' ? '' : ` onclick="logPress('${label.replace(/'/g, "\\'")}')"`;
+      return `<button class="lcd-key"${simAttr} title="${label}"${clickAttr}>${svg}</button>`;
+    })
+    .join('\n');
+}
+
 const stylePanels = VALID_STYLES.map((style) => {
   const hidden = style === 'herdr' ? '' : ' hidden';
   return `<div class="style-panel" id="panel-${style}"${hidden}>
@@ -193,6 +316,13 @@ const stylePanels = VALID_STYLES.map((style) => {
       <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
       <div class="chassis chassis-alu">
         <div class="lcd-grid cols-5" data-px="112">${renderKeys(MOCK_AGENTS_15, 15, style)}</div>
+      </div>
+    </section>
+
+    <section class="deck-card">
+      <h2>Special Tiles (Next Waiting · Overflow Cycler · Fleet Summary)</h2>
+      <div class="chassis">
+        <div class="lcd-grid cols-5" data-px="112">${renderSpecialKeys(style)}</div>
       </div>
     </section>
   </div>`;
@@ -364,13 +494,44 @@ const html = `<!doctype html>
       <div class="style-bar">
         <button class="style-btn active" id="mode-vector" onclick="setRaster(false)">Vector</button>
         <button class="style-btn" id="mode-raster" onclick="setRaster(true)">Raster (Hardware)</button>
+        <button class="style-btn" id="mode-sim" onclick="toggleSim()">Simulate: Off</button>
       </div>
     </div>
   </header>
   ${stylePanels}
   <div id="log">Ready. Click a key to simulate focus.</div>
   <script>
+    const SIM_DATA = ${JSON.stringify(SIM_DATA)};
+    let currentStyle = 'herdr';
     let rasterMode = false;
+    let simTimer = null;
+    let simStep = 0;
+    const overflowIdxByStyle = {};
+
+    function renderButtonSvg(btn, svg) {
+      btn.dataset.origSvg = svg;
+      if (!rasterMode) {
+        btn.innerHTML = svg;
+        return;
+      }
+      const grid = btn.closest('.lcd-grid');
+      const px = Number(grid?.dataset.px || 112);
+      let canvas = btn.querySelector('canvas');
+      if (!canvas || canvas.width !== px) {
+        canvas = document.createElement('canvas');
+        canvas.width = px;
+        canvas.height = px;
+        btn.innerHTML = '';
+        btn.appendChild(canvas);
+      }
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, px, px);
+        ctx.drawImage(img, 0, 0, px, px);
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
 
     function setRaster(on) {
       rasterMode = on;
@@ -381,35 +542,108 @@ const html = `<!doctype html>
 
     function applyRaster() {
       document.querySelectorAll('.lcd-grid').forEach((grid) => {
-        const px = Number(grid.dataset.px || 64);
         grid.querySelectorAll('.lcd-key').forEach((btn) => {
           if (!btn.dataset.origSvg) btn.dataset.origSvg = btn.innerHTML;
-          if (!rasterMode) {
-            btn.innerHTML = btn.dataset.origSvg;
-            return;
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = px;
-          canvas.height = px;
-          const ctx = canvas.getContext('2d');
-          const img = new Image();
-          img.onload = () => {
-            ctx.clearRect(0, 0, px, px);
-            ctx.drawImage(img, 0, 0, px, px);
-          };
-          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(btn.dataset.origSvg);
-          btn.innerHTML = '';
-          btn.appendChild(canvas);
+          renderButtonSvg(btn, btn.dataset.origSvg);
         });
       });
     }
 
     function setStyle(st) {
+      currentStyle = st;
       for (const s of ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon']) {
         document.getElementById('st-' + s).classList.toggle('active', s === st);
         document.getElementById('panel-' + s).hidden = s !== st;
       }
     }
+
+    function advanceOverflowPreview(style, reason) {
+      const frames = SIM_DATA[style].overflow;
+      const next = ((overflowIdxByStyle[style] || 0) + 1) % frames.length;
+      overflowIdxByStyle[style] = next;
+      const frame = frames[next];
+      const btn = document.querySelector('#panel-' + style + ' [data-sim="overflow"]');
+      if (btn) {
+        btn.title = frame.label;
+        renderButtonSvg(btn, frame.svg);
+      }
+      document.getElementById('log').textContent = reason + ' → ' + frame.label;
+    }
+
+    function toggleSim() {
+      const btn = document.getElementById('mode-sim');
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+        btn.classList.remove('active');
+        btn.textContent = 'Simulate: Off';
+        document.getElementById('log').textContent = 'Simulation stopped. Overflow tile supports short press (focus), double press & long press (advance).';
+        return;
+      }
+      btn.classList.add('active');
+      btn.textContent = 'Simulate: Live';
+      simTimer = setInterval(() => {
+        simStep += 1;
+        const st = currentStyle;
+        const data = SIM_DATA[st];
+        advanceOverflowPreview(st, simStep % 2 === 0 ? 'sim long-press' : 'sim double-press');
+        const tIdx = simStep % data.triage.length;
+        const tBtn = document.querySelector('#panel-' + st + ' [data-sim="triage"]');
+        if (tBtn) {
+          tBtn.title = data.triage[tIdx].label;
+          renderButtonSvg(tBtn, data.triage[tIdx].svg);
+        }
+        const sBtn = document.querySelector('#panel-' + st + ' [data-sim="summary"]');
+        if (sBtn) {
+          sBtn.title = data.summary[tIdx].label;
+          renderButtonSvg(sBtn, data.summary[tIdx].svg);
+        }
+      }, 1600);
+    }
+
+    document.querySelectorAll('[data-sim="overflow"]').forEach((btn) => {
+      const style = btn.dataset.style;
+      let longPressTimer = null;
+      let pendingClickTimer = null;
+      let longPressFired = false;
+      let doublePressConsumed = false;
+
+      btn.addEventListener('pointerdown', () => {
+        if (pendingClickTimer) {
+          clearTimeout(pendingClickTimer);
+          pendingClickTimer = null;
+          doublePressConsumed = true;
+          longPressFired = false;
+          advanceOverflowPreview(style, 'double-press');
+          return;
+        }
+        longPressFired = false;
+        doublePressConsumed = false;
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          longPressTimer = null;
+          longPressFired = true;
+          advanceOverflowPreview(style, 'long-press');
+        }, 450);
+      });
+
+      btn.addEventListener('pointerup', () => {
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+        if (longPressFired || doublePressConsumed) {
+          longPressFired = false;
+          doublePressConsumed = false;
+          return;
+        }
+        pendingClickTimer = setTimeout(() => {
+          pendingClickTimer = null;
+          const idx = overflowIdxByStyle[style] || 0;
+          logPress(SIM_DATA[style].overflow[idx].label);
+        }, 300);
+      });
+    });
 
     function logPress(label) {
       document.getElementById('log').textContent = 'keyDown → ' + label;

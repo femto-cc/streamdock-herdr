@@ -43,13 +43,88 @@ function agentColor(agentName) {
   return AGENT_COLORS[String(agentName || '').toLowerCase()] || '#64748B';
 }
 
-function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE) {
+function renderSummaryKey(counts, offline = false, style = DEFAULT_STYLE) {
   const st = normalizeStyle(style);
-  if (offline) return `offline:${st}:${slot}`;
-  if (!agent) return `empty:${st}:${slot}`;
+  if (offline) return `offline:${st}:summary`;
+  const c = counts || {};
+  return [
+    'summary',
+    st,
+    c.wait || 0,
+    c.run || 0,
+    c.done || 0,
+    c.err || 0,
+    c.idle || 0,
+    c.total || 0,
+  ].join('|');
+}
+
+function renderSummarySvg(counts, offline = false) {
+  if (offline) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">HERDR</text>
+  <text x="72" y="90" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">OFFLINE</text>
+</svg>`;
+  }
+
+  const c = {
+    wait: counts?.wait || 0,
+    run: counts?.run || 0,
+    done: counts?.done || 0,
+    err: counts?.err || 0,
+    total: counts?.total || 0,
+  };
+
+  const borderStroke = c.wait > 0 ? '#F97316' : c.err > 0 ? '#F87171' : '#1E293B';
+  const cells = [
+    { label: 'WAIT', value: c.wait, color: '#F97316', x: 10, y: 10 },
+    { label: 'RUN', value: c.run, color: '#FACC15', x: 74, y: 10 },
+    { label: 'DONE', value: c.done, color: '#5EEAD4', x: 10, y: 66 },
+    { label: 'ERR', value: c.err, color: '#F87171', x: 74, y: 66 },
+  ];
+
+  const cellEls = cells
+    .map(({ label, value, color, x, y }) => {
+      const opacity = value > 0 ? '1' : '0.32';
+      return `<g opacity="${opacity}">
+    <rect x="${x}" y="${y}" width="60" height="50" rx="10" fill="#111827"/>
+    <circle cx="${x + 13}" cy="${y + 16}" r="4.5" fill="${color}"/>
+    <text x="${x + 22}" y="${y + 20}" fill="${color}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" font-weight="800">${label}</text>
+    <text x="${x + 30}" y="${y + 42}" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, monospace" font-size="20" font-weight="800">${value}</text>
+  </g>`;
+    })
+    .join('\n  ');
+
+  const totalLabel = c.total === 1 ? '1 AGENT' : `${c.total} AGENTS`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="${borderStroke}" stroke-width="2.5"/>
+  ${cellEls}
+  <text x="72" y="133" text-anchor="middle" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">${escapeXml(totalLabel)}</text>
+</svg>`;
+}
+
+function renderSummaryDataUri(counts, offline = false, style = DEFAULT_STYLE) {
+  const svg = renderSummarySvg(counts, offline, style);
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+}
+
+function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
+  const st = normalizeStyle(style);
+  const mode = options?.mode || 'slot';
+  const badge = options?.badge || '';
+  const alert = options?.alert ? '1' : '0';
+  if (offline) return `offline:${st}:${mode}:${slot}`;
+  if (!agent) return `empty:${st}:${mode}:${slot}:${badge}`;
   return [
     st,
+    mode,
     slot,
+    badge,
+    alert,
     agent.paneId,
     agent.agent,
     agent.status,
@@ -248,7 +323,20 @@ function renderNeon(agent) {
 </svg>`;
 }
 
-function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE) {
+function renderBadgeOverlay(badge, alert = false) {
+  const text = String(badge || '');
+  if (!text) return '';
+  const width = Math.max(34, text.length * 9 + 16);
+  const x = 134 - width;
+  const stroke = alert ? '#F97316' : '#334155';
+  const textFill = alert ? '#FED7AA' : '#F8FAFC';
+  return `<rect x="${x}" y="10" width="${width}" height="22" rx="11" fill="#090D16" fill-opacity="0.88" stroke="${stroke}" stroke-width="1.5"/>
+  <text x="${x + width / 2}" y="25" text-anchor="middle" fill="${textFill}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="800">${escapeXml(text)}</text>`;
+}
+
+function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
+  const mode = options?.mode || 'slot';
+
   if (offline) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#111827"/>
@@ -259,6 +347,22 @@ function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE) {
   }
 
   if (!agent) {
+    if (mode === 'triage') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#071514"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#134E4A" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="68" text-anchor="middle" fill="#5EEAD4" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">ALL CLEAR</text>
+  <text x="72" y="92" text-anchor="middle" fill="#2DD4BF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.7">0 WAIT</text>
+</svg>`;
+    }
+    if (mode === 'overflow') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="68" text-anchor="middle" fill="#475569" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">OVERFLOW</text>
+  <text x="72" y="92" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">+0</text>
+</svg>`;
+    }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#0B101B"/>
   <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
@@ -267,16 +371,23 @@ function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE) {
   }
 
   const st = normalizeStyle(style);
-  if (st === 'herdr') return renderHerdr(agent);
-  if (st === 'pop') return renderPop(agent);
-  if (st === 'cockpit') return renderCockpit(agent, slot);
-  if (st === 'crt') return renderCrt(agent);
-  if (st === 'neon') return renderNeon(agent);
-  return renderFlood(agent);
+  let svg;
+  if (st === 'herdr') svg = renderHerdr(agent);
+  else if (st === 'pop') svg = renderPop(agent);
+  else if (st === 'cockpit') svg = renderCockpit(agent, slot);
+  else if (st === 'crt') svg = renderCrt(agent);
+  else if (st === 'neon') svg = renderNeon(agent);
+  else svg = renderFlood(agent);
+
+  const overlay = renderBadgeOverlay(options?.badge, options?.alert);
+  if (overlay) {
+    svg = svg.replace('</svg>', `  ${overlay}\n</svg>`);
+  }
+  return svg;
 }
 
-function renderTileDataUri(agent, slot, offline = false, style = DEFAULT_STYLE) {
-  const svg = renderTileSvg(agent, slot, offline, style);
+function renderTileDataUri(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
+  const svg = renderTileSvg(agent, slot, offline, style, options);
   return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
 }
 
@@ -287,4 +398,7 @@ module.exports = {
   renderKey,
   renderTileSvg,
   renderTileDataUri,
+  renderSummaryKey,
+  renderSummarySvg,
+  renderSummaryDataUri,
 };
