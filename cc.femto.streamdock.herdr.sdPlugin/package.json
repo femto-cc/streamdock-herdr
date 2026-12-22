@@ -1,0 +1,9 @@
+{
+  "name": "cc.femto.streamdock.herdr",
+  "version": "0.1.0",
+  "private": true,
+  "main": "plugin/index.js",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

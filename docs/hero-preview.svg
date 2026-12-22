@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 406" width="1200" height="406">
+  <rect width="1200" height="406" rx="20" fill="#080B12"/>
+  <text x="32" y="42" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">streamdock-herdr</text>
+  <text x="32" y="64" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="500">Live Herdr AI agent status on StreamDock LCD keys — 3 configurable tile styles</text>
+  
+  <g>
+    <rect x="32" y="84" width="360" height="292" rx="22" fill="#111622" stroke="#243045" stroke-width="1.5"/>
+    <text x="56" y="118" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800">Herdr</text>
+    <text x="56" y="136" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Terminal native</text>
+    <g transform="translate(56, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="#F97316"/>
+  <text x="44" y="33" fill="#F97316" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">wait</text>
+  <text x="16" y="68" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">streamdock</text><text x="16" y="93" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">herdr</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">omp</text>
+  
+</g>
+<g transform="translate(164, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="#5EEAD4"/>
+  <text x="44" y="33" fill="#5EEAD4" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">done</text>
+  <text x="16" y="68" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">api</text><text x="16" y="93" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">gateway</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">claude</text>
+  
+</g>
+<g transform="translate(272, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#1A1B2E"/>
+  <circle cx="26" cy="28" r="9" fill="none" stroke="#FACC15" stroke-width="2.5"/><circle cx="26" cy="28" r="4.5" fill="#FACC15"/>
+  <text x="44" y="33" fill="#FACC15" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">run</text>
+  <text x="16" y="82" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">web-app</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">codex</text>
+  <rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="#818CF8" stroke-width="4"/>
+</g>
+<g transform="translate(56, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="68" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">billing</text><text x="16" y="93" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">svc</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">gemini</text>
+  
+</g>
+<g transform="translate(164, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="#F87171"/>
+  <text x="44" y="33" fill="#F87171" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">err</text>
+  <text x="16" y="82" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">docs-site</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">claude</text>
+  
+</g>
+<g transform="translate(272, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#6</text>
+</g>
+  </g>
+
+  <g>
+    <rect x="420" y="84" width="360" height="292" rx="22" fill="#111622" stroke="#243045" stroke-width="1.5"/>
+    <text x="444" y="118" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800">Flood</text>
+    <text x="444" y="136" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">Status-tinted canvas</text>
+    <g transform="translate(444, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#431407"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#F97316"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">WAIT</text>
+  <circle cx="122" cy="24" r="8" fill="#8B5CF6"/>
+  <text x="72" y="68" text-anchor="middle" fill="#FFF7ED" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">streamdock</text><text x="72" y="94" text-anchor="middle" fill="#FFF7ED" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">herdr</text>
+  <text x="72" y="130" text-anchor="middle" fill="#F97316" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">OMP</text>
+  
+</g>
+<g transform="translate(552, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#042F2E"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#14B8A6"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">DONE</text>
+  <circle cx="122" cy="24" r="8" fill="#E07A5F"/>
+  <text x="72" y="68" text-anchor="middle" fill="#F0FDFA" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">api</text><text x="72" y="94" text-anchor="middle" fill="#F0FDFA" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">gateway</text>
+  <text x="72" y="130" text-anchor="middle" fill="#14B8A6" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CLAUDE</text>
+  
+</g>
+<g transform="translate(660, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#422006"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#EAB308"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">RUN</text>
+  <circle cx="122" cy="24" r="8" fill="#3B82F6"/>
+  <text x="72" y="82" text-anchor="middle" fill="#FEFCE8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">web-app</text>
+  <text x="72" y="130" text-anchor="middle" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CODEX</text>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+</g>
+<g transform="translate(444, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#06B6D4"/>
+  <text x="72" y="68" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">billing</text><text x="72" y="94" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">svc</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">GEMINI</text>
+  
+</g>
+<g transform="translate(552, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#450A0A"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#EF4444"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">ERR</text>
+  <circle cx="122" cy="24" r="8" fill="#E07A5F"/>
+  <text x="72" y="82" text-anchor="middle" fill="#FEF2F2" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">docs-site</text>
+  <text x="72" y="130" text-anchor="middle" fill="#EF4444" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CLAUDE</text>
+  
+</g>
+<g transform="translate(660, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#6</text>
+</g>
+  </g>
+
+  <g>
+    <rect x="808" y="84" width="360" height="292" rx="22" fill="#111622" stroke="#243045" stroke-width="1.5"/>
+    <text x="832" y="118" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800">Pop</text>
+    <text x="832" y="136" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600">High-contrast active</text>
+    <g transform="translate(832, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#F97316"/>
+  <text x="14" y="26" fill="#431407" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">WAIT</text>
+  <text x="130" y="26" text-anchor="end" fill="#431407" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">OMP</text>
+  <text x="72" y="66" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">streamdock</text><text x="72" y="92" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">herdr</text>
+  
+  
+</g>
+<g transform="translate(940, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#14B8A6"/>
+  <text x="14" y="26" fill="#115E59" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">DONE</text>
+  <text x="130" y="26" text-anchor="end" fill="#115E59" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CLAUDE</text>
+  <text x="72" y="66" text-anchor="middle" fill="#042F2E" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">api</text><text x="72" y="92" text-anchor="middle" fill="#042F2E" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">gateway</text>
+  
+  
+</g>
+<g transform="translate(1048, 150) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#18181B"/>
+  <text x="14" y="26" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">RUN</text>
+  <text x="130" y="26" text-anchor="end" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CODEX</text>
+  <text x="72" y="80" text-anchor="middle" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">web-app</text>
+  <rect x="16" y="120" width="112" height="8" rx="4" fill="#27272A"/><rect x="16" y="120" width="68" height="8" rx="4" fill="#EAB308"/>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+</g>
+<g transform="translate(832, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">GEMINI</text>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">billing</text><text x="72" y="92" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">svc</text>
+  
+  
+</g>
+<g transform="translate(940, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#EF4444"/>
+  <text x="14" y="26" fill="#FEE2E2" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">ERR</text>
+  <text x="130" y="26" text-anchor="end" fill="#FEE2E2" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CLAUDE</text>
+  <text x="72" y="80" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">docs-site</text>
+  
+  
+</g>
+<g transform="translate(1048, 258) scale(0.666667)">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#6</text>
+</g>
+  </g>
+</svg>

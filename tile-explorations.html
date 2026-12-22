@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StreamDock Tile Design Explorations — Herdr</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 32px 64px;
+      background: #080b12;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    header {
+      max-width: 1280px;
+      margin: 0 auto 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    p { margin: 0; color: #94a3b8; font-size: 14px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      background: #161d2b;
+      color: #cbd5e1;
+      border: 1px solid #2b3548;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 24px;
+    }
+    .card {
+      background: #0f1522;
+      border: 1px solid #1e293b;
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head h2 { margin: 0 0 4px; font-size: 16px; color: #f8fafc; }
+    .card-head p { font-size: 13px; color: #94a3b8; line-height: 1.4; }
+    .chassis {
+      background: linear-gradient(160deg, #1d2330, #10141c);
+      border: 1px solid #2a3345;
+      border-radius: 20px;
+      padding: 18px;
+      width: fit-content;
+      margin: 0 auto;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(3, var(--key-size, 96px));
+      gap: 12px;
+    }
+    .key {
+      width: var(--key-size, 96px);
+      height: var(--key-size, 96px);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: inset 0 0 0 1.5px #0a0d14, 0 4px 10px rgba(0,0,0,0.45);
+    }
+    .key svg { width: 100%; height: 100%; display: block; }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+      border-top: 1px solid #1e293b;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>StreamDock N3 — Tile Design Explorations</h1>
+      <p>6 mock Herdr agents (<code>WAIT</code>, <code>DONE</code>, <code>RUN</code> focused, <code>IDLE</code>, <code>ERR</code>, empty) rendered across 10 directions (A–J).</p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="size-68" onclick="setSize(68)">Physical (~68px)</button>
+      <button class="btn active" id="size-96" onclick="setSize(96)">Medium (96px)</button>
+      <button class="btn" id="size-124" onclick="setSize(124)">Zoomed (124px)</button>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <script>
+    const AGENTS = [
+      { slot: 1, agent: 'omp', status: 'WAIT', focused: false, project: 'streamdock-herdr' },
+      { slot: 2, agent: 'claude', status: 'DONE', focused: false, project: 'api-gateway' },
+      { slot: 3, agent: 'omp', status: 'RUN', focused: true, project: 'web-dashboard' },
+      { slot: 4, agent: 'codex', status: 'IDLE', focused: false, project: 'billing-svc' },
+      { slot: 5, agent: 'claude', status: 'ERR', focused: false, project: 'auth-worker' },
+      null,
+    ];
+
+    const AGENT_COLORS = {
+      omp: '#8B5CF6',
+      claude: '#E07A5F',
+      codex: '#3B82F6',
+      gemini: '#06B6D4',
+    };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function wrap2(name, maxPerLine = 11) {
+      const s = String(name || '');
+      if (s.length <= maxPerLine) return [s];
+      const parts = s.split(/[-_]/);
+      if (parts.length >= 2) {
+        const l1 = parts[0].slice(0, maxPerLine);
+        const rest = parts.slice(1).join('-');
+        const l2 = rest.length > maxPerLine ? rest.slice(0, maxPerLine - 1) + '…' : rest;
+        return [l1, l2];
+      }
+      return [s.slice(0, maxPerLine), s.slice(maxPerLine, maxPerLine * 2 - 1) + (s.length > maxPerLine * 2 ? '…' : '')];
+    }
+
+    function emptyTile(slot) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="#0B101B"/>
+        <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+        <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, sans-serif" font-size="22" font-weight="700">#${slot}</text>
+      </svg>`;
+    }
+
+    // Option A: Status-First Flood
+    function renderA(a, slot) {
+      if (!a) return emptyTile(slot);
+      const themes = {
+        WAIT: { bg: '#431407', accent: '#F97316', text: '#FFF7ED' },
+        DONE: { bg: '#042F2E', accent: '#14B8A6', text: '#F0FDFA' },
+        RUN:  { bg: '#422006', accent: '#EAB308', text: '#FEFCE8' },
+        IDLE: { bg: '#111827', accent: '#4B5563', text: '#9CA3AF' },
+        ERR:  { bg: '#450A0A', accent: '#EF4444', text: '#FEF2F2' },
+      };
+      const t = themes[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 82 : 68;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${t.text}" font-family="system-ui, sans-serif" font-size="22" font-weight="800">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="${t.bg}"/>
+        <rect x="12" y="12" width="66" height="24" rx="12" fill="${t.accent}"/>
+        <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, sans-serif" font-size="13" font-weight="900">${a.status}</text>
+        <circle cx="122" cy="24" r="8" fill="${AGENT_COLORS[a.agent] || '#64748B'}"/>
+        ${textEls}
+        <text x="72" y="130" text-anchor="middle" fill="${t.accent}" font-family="system-ui, sans-serif" font-size="12" font-weight="700" opacity="0.9">${a.agent.toUpperCase()}</text>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option B: Left Rail + 2-Line Title
+    function renderB(a, slot) {
+      if (!a) return emptyTile(slot);
+      const statusColors = { WAIT: '#F97316', DONE: '#14B8A6', RUN: '#EAB308', IDLE: '#475569', ERR: '#EF4444' };
+      const sc = statusColors[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 74 : 58;
+      const textEls = lines.map((l, i) => `<text x="26" y="${yStart + i * 27}" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="22" font-weight="800">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="4"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="#111827"/>
+        <path d="M16 0 H16 V144 H16 A16 16 0 0 1 0 128 V16 A16 16 0 0 1 16 0 Z" fill="${sc}"/>
+        <rect x="0" y="0" width="16" height="144" fill="${sc}"/>
+        ${textEls}
+        <rect x="26" y="106" width="50" height="22" rx="6" fill="${AGENT_COLORS[a.agent] || '#475569'}"/>
+        <text x="51" y="121" text-anchor="middle" fill="#FFF" font-family="system-ui, sans-serif" font-size="11" font-weight="800">${a.agent.toUpperCase()}</text>
+        <text x="132" y="122" text-anchor="end" fill="${sc}" font-family="system-ui, sans-serif" font-size="14" font-weight="900">${a.status}</text>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option C: Herdr Terminal Native
+    function renderC(a, slot) {
+      if (!a) return emptyTile(slot);
+      const statusColors = { WAIT: '#F97316', DONE: '#5EEAD4', RUN: '#FACC15', IDLE: '#6B7280', ERR: '#F87171' };
+      const sc = statusColors[a.status];
+      const dot = a.status === 'IDLE'
+        ? `<circle cx="26" cy="28" r="8" fill="none" stroke="${sc}" stroke-width="3"/>`
+        : a.status === 'RUN'
+          ? `<circle cx="26" cy="28" r="9" fill="none" stroke="${sc}" stroke-width="2.5"/><circle cx="26" cy="28" r="4.5" fill="${sc}"/>`
+          : `<circle cx="26" cy="28" r="8" fill="${sc}"/>`;
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 82 : 68;
+      const textEls = lines.map((l, i) => `<text x="16" y="${yStart + i * 25}" fill="${a.status === 'IDLE' ? '#9CA3AF' : '#F9FAFB'}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="#818CF8" stroke-width="4"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="${a.focused ? '#1A1B2E' : '#0A0B0F'}"/>
+        ${dot}
+        <text x="44" y="33" fill="${sc}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">${a.status.toLowerCase()}</text>
+        ${textEls}
+        <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">${a.agent}</text>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option D: High-Contrast Pop (Active pops, Idle recedes)
+    function renderD(a, slot) {
+      if (!a) return emptyTile(slot);
+      const isPop = a.status === 'WAIT' || a.status === 'DONE' || a.status === 'ERR';
+      const themes = {
+        WAIT: { bg: '#F97316', fg: '#090D16', sub: '#431407' },
+        DONE: { bg: '#14B8A6', fg: '#042F2E', sub: '#115E59' },
+        ERR:  { bg: '#EF4444', fg: '#FFFFFF', sub: '#FEE2E2' },
+        RUN:  { bg: '#18181B', fg: '#FEF08A', sub: '#EAB308' },
+        IDLE: { bg: '#111827', fg: '#6B7280', sub: '#4B5563' },
+      };
+      const t = themes[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 80 : 66;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${t.fg}" font-family="system-ui, sans-serif" font-size="22" font-weight="900">${esc(l)}</text>`).join('');
+      const runBar = a.status === 'RUN' ? `<rect x="16" y="120" width="112" height="8" rx="4" fill="#27272A"/><rect x="16" y="120" width="68" height="8" rx="4" fill="#EAB308"/>` : '';
+      const border = a.focused
+        ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>`
+        : a.status === 'RUN'
+          ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#EAB308" stroke-width="3"/>`
+          : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="${t.bg}"/>
+        <text x="14" y="26" fill="${t.sub}" font-family="system-ui, sans-serif" font-size="13" font-weight="900">${a.status}</text>
+        <text x="130" y="26" text-anchor="end" fill="${t.sub}" font-family="system-ui, sans-serif" font-size="12" font-weight="800">${a.agent.toUpperCase()}</text>
+        ${textEls}
+        ${runBar}
+        ${border}
+      </svg>`;
+    }
+
+    // Option E: Minimal Dot + Huge 2-Line Name
+    function renderE(a, slot) {
+      if (!a) return emptyTile(slot);
+      const statusColors = { WAIT: '#F97316', DONE: '#14B8A6', RUN: '#EAB308', IDLE: '#4B5563', ERR: '#EF4444' };
+      const sc = statusColors[a.status];
+      const lines = wrap2(a.project, 9);
+      const yStart = lines.length === 1 ? 82 : 66;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 28}" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="24" font-weight="800">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="#0F172A"/>
+        <rect x="0" y="0" width="144" height="8" fill="${AGENT_COLORS[a.agent] || '#64748B'}"/>
+        ${textEls}
+        <circle cx="48" cy="122" r="6" fill="${sc}"/>
+        <text x="60" y="127" fill="${sc}" font-family="system-ui, sans-serif" font-size="14" font-weight="800">${a.status}</text>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option F: Cockpit / Hardware Instrument
+    function renderF(a, slot) {
+      if (!a) return emptyTile(slot);
+      const sc = { WAIT: '#F97316', DONE: '#14B8A6', RUN: '#EAB308', IDLE: '#334155', ERR: '#EF4444' }[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 86 : 72;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 25}" text-anchor="middle" fill="${a.status === 'IDLE' ? '#94A3B8' : '#F8FAFC'}" font-family="system-ui, sans-serif" font-size="21" font-weight="800">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#E2E8F0" stroke-width="4"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+        <rect x="18" y="10" width="108" height="8" rx="4" fill="${sc}"/>
+        <text x="16" y="38" fill="#64748B" font-family="ui-monospace, monospace" font-size="11" font-weight="700">${a.agent.toUpperCase()}</text>
+        <text x="128" y="38" text-anchor="end" fill="${sc}" font-family="ui-monospace, monospace" font-size="11" font-weight="800">${a.status}</text>
+        ${textEls}
+        <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, monospace" font-size="11" font-weight="700">0${slot}</text>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option G: Retro CRT / Phosphor
+    function renderG(a, slot) {
+      if (!a) return emptyTile(slot);
+      const themes = {
+        WAIT: { fg: '#FFB000', glyph: '[!]' },
+        DONE: { fg: '#33FF99', glyph: '[✓]' },
+        RUN:  { fg: '#FFE066', glyph: '[~]' },
+        IDLE: { fg: '#3B6E52', glyph: '[·]' },
+        ERR:  { fg: '#FF5555', glyph: '[X]' },
+      };
+      const t = themes[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 84 : 70;
+      const textEls = lines.map((l, i) => `<text x="14" y="${yStart + i * 24}" fill="${t.fg}" font-family="ui-monospace, monospace" font-size="19" font-weight="700">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="${t.fg}" stroke-width="3"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="#07110C"/>
+        <text x="14" y="30" fill="${t.fg}" font-family="ui-monospace, monospace" font-size="14" font-weight="800">${t.glyph} ${a.status}</text>
+        ${textEls}
+        <text x="14" y="130" fill="${t.fg}" font-family="ui-monospace, monospace" font-size="12" opacity="0.65">&gt; ${a.agent}</text>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option H: Paper / E-Ink Light
+    function renderH(a, slot) {
+      if (!a) return emptyTile(slot);
+      const themes = {
+        WAIT: { stamp: '#EA580C', bg: '#FFF7ED', ink: '#1C1917' },
+        DONE: { stamp: '#0F766E', bg: '#F0FDFA', ink: '#1C1917' },
+        RUN:  { stamp: '#B45309', bg: '#FEFCE8', ink: '#1C1917' },
+        IDLE: { stamp: '#78716C', bg: '#F5F5F4', ink: '#57534E' },
+        ERR:  { stamp: '#DC2626', bg: '#FEF2F2', ink: '#1C1917' },
+      };
+      const t = themes[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 82 : 68;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${t.ink}" font-family="system-ui, sans-serif" font-size="21" font-weight="800">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#1C1917" stroke-width="5"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="${t.bg}"/>
+        <rect x="12" y="12" width="60" height="22" rx="6" fill="${t.stamp}"/>
+        <text x="42" y="27" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="12" font-weight="800">${a.status}</text>
+        <text x="130" y="27" text-anchor="end" fill="#78716C" font-family="system-ui, sans-serif" font-size="12" font-weight="700">${a.agent.toUpperCase()}</text>
+        ${textEls}
+        ${focus}
+      </svg>`;
+    }
+
+    // Option I: Corner Ribbon
+    function renderI(a, slot) {
+      if (!a) return emptyTile(slot);
+      const sc = { WAIT: '#F97316', DONE: '#14B8A6', RUN: '#EAB308', IDLE: '#475569', ERR: '#EF4444' }[a.status];
+      const lines = wrap2(a.project, 9);
+      const yStart = lines.length === 1 ? 84 : 70;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${a.status === 'IDLE' ? '#94A3B8' : '#F8FAFC'}" font-family="system-ui, sans-serif" font-size="22" font-weight="800">${esc(l)}</text>`).join('');
+      const focus = a.focused ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="4"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <defs><clipPath id="r-${slot}"><rect width="144" height="144" rx="16"/></clipPath></defs>
+        <g clip-path="url(#r-${slot})">
+          <rect width="144" height="144" fill="#111827"/>
+          <polygon points="74,0 144,0 144,70" fill="${sc}"/>
+          <text x="116" y="28" text-anchor="middle" fill="#090D16" font-family="system-ui, sans-serif" font-size="12" font-weight="900" transform="rotate(45 116 28)">${a.status}</text>
+          ${textEls}
+          <text x="16" y="130" fill="${AGENT_COLORS[a.agent] || '#64748B'}" font-family="system-ui, sans-serif" font-size="12" font-weight="800">${a.agent.toUpperCase()}</text>
+        </g>
+        ${focus}
+      </svg>`;
+    }
+
+    // Option J: OLED Neon Wireframe
+    function renderJ(a, slot) {
+      if (!a) return emptyTile(slot);
+      const sc = { WAIT: '#FB923C', DONE: '#2DD4BF', RUN: '#FACC15', IDLE: '#334155', ERR: '#F87171' }[a.status];
+      const lines = wrap2(a.project, 10);
+      const yStart = lines.length === 1 ? 80 : 66;
+      const textEls = lines.map((l, i) => `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${a.status === 'IDLE' ? '#64748B' : '#FFFFFF'}" font-family="system-ui, sans-serif" font-size="21" font-weight="800">${esc(l)}</text>`).join('');
+      const borderW = a.focused ? 6 : 3;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+        <rect width="144" height="144" rx="16" fill="#000000"/>
+        <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="${sc}" stroke-width="${borderW}"/>
+        ${textEls}
+        <text x="72" y="124" text-anchor="middle" fill="${sc}" font-family="ui-monospace, monospace" font-size="13" font-weight="800">${a.status} · ${a.agent}</text>
+      </svg>`;
+    }
+
+    const OPTIONS = [
+      {
+        title: 'A. Status-First Flood',
+        desc: 'Tinted dark background per status + bright status pill + 2-line wrapped project name + agent dot. Easiest to scan from across the desk.',
+        bestFor: 'Peripheral vision / glanceability',
+        render: renderA,
+      },
+      {
+        title: 'B. Left Rail + 2-Line Title',
+        desc: 'Thick vertical status rail on the left frees up maximum horizontal space for long repo names, with compact agent + status footer.',
+        bestFor: 'Long project names',
+        render: renderB,
+      },
+      {
+        title: 'C. Herdr Terminal Native',
+        desc: 'Matches Herdr’s dark monospace sidebar: hollow/filled/ring status dot, monospace 2-line repo name, dim agent subtitle.',
+        bestFor: 'Visual continuity with Herdr',
+        render: renderC,
+      },
+      {
+        title: 'D. High-Contrast Pop',
+        desc: 'WAIT / DONE / ERR flood the whole key in bright color; RUN gets a yellow border + bar; IDLE recedes into dark gray so only actionable keys pop.',
+        bestFor: 'Zero noise when many agents are idle',
+        render: renderD,
+      },
+      {
+        title: 'E. Minimal Dot + Huge Type',
+        desc: 'Thin top hairline for agent color, largest possible 2-line project name, clean dot + status label at bottom.',
+        bestFor: 'Maximum text legibility',
+        render: renderE,
+      },
+      {
+        title: 'F. Cockpit / Instrument',
+        desc: 'Hardware LED status lightbar across the top, crisp micro-labels, centered 2-line repo name, and subtle slot index.',
+        bestFor: 'Hardware / synth aesthetic',
+        render: renderF,
+      },
+      {
+        title: 'G. Retro CRT / Phosphor',
+        desc: 'Dark phosphor CRT with faint scanlines, ASCII status glyphs ([!], [✓], [~], [·], [X]), and monospace type.',
+        bestFor: 'Old-school terminal vibe',
+        render: renderG,
+      },
+      {
+        title: 'H. Paper / E-Ink Light',
+        desc: 'Warm light-mode card with dark ink and saturated status stamps. High contrast on glossy LCD keys in bright rooms.',
+        bestFor: 'Bright daylight desks',
+        render: renderH,
+      },
+      {
+        title: 'I. Corner Ribbon',
+        desc: 'Diagonal corner status ribbon frees up the entire center for a large 2-line project name.',
+        bestFor: 'Long names + bold status corner',
+        render: renderI,
+      },
+      {
+        title: 'J. OLED Neon Wireframe',
+        desc: 'Pure black background with crisp status-colored neon border (thickens when focused) and zero background noise.',
+        bestFor: 'Dim rooms / minimal clutter',
+        render: renderJ,
+      },
+    ];
+
+    function mount() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = OPTIONS.map((opt) => `
+        <section class="card">
+          <div class="card-head">
+            <h2>${opt.title}</h2>
+            <p>${opt.desc}</p>
+          </div>
+          <div class="chassis">
+            <div class="keys">
+              ${AGENTS.map((a, i) => `<div class="key">${opt.render(a, i + 1)}</div>`).join('')}
+            </div>
+          </div>
+          <div class="meta-row">
+            <span>Best for: <strong>${opt.bestFor}</strong></span>
+            <span>144×144 SVG</span>
+          </div>
+        </section>
+      `).join('');
+    }
+
+    function setSize(px) {
+      document.documentElement.style.setProperty('--key-size', px + 'px');
+      for (const s of [68, 96, 124]) {
+        document.getElementById('size-' + s).classList.toggle('active', s === px);
+      }
+    }
+
+    mount();
+  </script>
+</body>
+</html>

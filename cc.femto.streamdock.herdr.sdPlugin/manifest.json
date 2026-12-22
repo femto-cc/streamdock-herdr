@@ -1,0 +1,46 @@
+{
+  "PropertyInspectorPath": "property-inspector/index.html",
+  "Actions": [
+    {
+      "Icon": "static/icon.svg",
+      "Name": "Herdr Agent Slot",
+      "States": [
+        {
+          "Image": "static/icon.svg"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Display a live Herdr AI agent slot and focus it on press",
+      "UUID": "cc.femto.streamdock.herdr.slot"
+    }
+  ],
+  "SDKVersion": 2,
+  "UUID": "cc.femto.streamdock.herdr",
+  "Author": "femto.cc",
+  "Name": "Herdr Agents",
+  "Icon": "static/icon.svg",
+  "CodePath": "plugin/index.js",
+  "CodePathWin": "plugin/index.js",
+  "CodePathMac": "plugin/index.js",
+  "Description": "Monitor and focus Herdr AI coding agents on StreamDock N3",
+  "Category": "Herdr",
+  "CategoryIcon": "static/icon.svg",
+  "Version": "0.1.0",
+  "URL": "https://herdr.dev",
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "3.10.188.226"
+  },
+  "Nodejs": {
+    "Version": "20"
+  }
+}
