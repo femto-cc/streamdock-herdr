@@ -48,6 +48,30 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Display counts of all Herdr agents by status and focus top waiting/error agent on press",
       "UUID": "cc.femto.streamdock.herdr.summary"
+    },
+    {
+      "Icon": "static/icon.svg",
+      "Name": "Herdr Split Pane",
+      "States": [
+        {
+          "Image": "static/icon.svg"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Split the focused Herdr pane right or down and optionally run a command such as hunk diff --watch --wrap",
+      "UUID": "cc.femto.streamdock.herdr.split"
+    },
+    {
+      "Icon": "static/icon.svg",
+      "Name": "Herdr New Worktree",
+      "States": [
+        {
+          "Image": "static/icon.svg"
+        }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Spawn a new Git worktree in the currently focused Herdr workspace",
+      "UUID": "cc.femto.streamdock.herdr.worktree"
     }
   ],
   "SDKVersion": 2,

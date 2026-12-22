@@ -23,7 +23,8 @@
       color: #9A9A9A;
       text-align: right;
     }
-    select {
+    select,
+    input[type="text"] {
       flex: 1;
       background: #3D3D3D;
       color: #EAEAEA;
@@ -31,12 +32,31 @@
       border-radius: 4px;
       padding: 5px 8px;
       font-size: 12px;
+      box-sizing: border-box;
+    }
+    input[type="checkbox"] {
+      margin: 0;
+    }
+    .checkbox-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #D8D8D8;
+      cursor: pointer;
+    }
+    .section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #3D3D3D;
     }
     .hint {
       margin-left: 82px;
       color: #888;
       font-size: 11px;
       line-height: 1.4;
+    }
+    [hidden] {
+      display: none !important;
     }
   </style>
 </head>
@@ -52,19 +72,140 @@
       <option value="neon">Neon — OLED Wireframe</option>
     </select>
   </div>
-  <div class="hint">Applies to all Herdr Agent Slot keys.</div>
+  <div class="hint">Applies to all Herdr keys.</div>
+
+  <div id="split-section" class="section" hidden>
+    <div class="row">
+      <label for="split-direction">Direction</label>
+      <select id="split-direction">
+        <option value="right">Right (vertical split)</option>
+        <option value="down">Down (horizontal split)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="split-preset">Command</label>
+      <select id="split-preset">
+        <option value="shell">Shell only</option>
+        <option value="hunk">Hunk Diff (watch + wrap)</option>
+        <option value="custom">Custom command</option>
+      </select>
+    </div>
+    <div id="split-custom-row" class="row" hidden>
+      <label for="split-command">Custom Cmd</label>
+      <input id="split-command" type="text" placeholder="e.g. hunk diff --watch --wrap" />
+    </div>
+    <div class="row">
+      <label for="split-label">Label</label>
+      <input id="split-label" type="text" placeholder="Auto (SPLIT → / HUNK)" />
+    </div>
+    <div class="row">
+      <label for="split-focus">Focus</label>
+      <label class="checkbox-wrap" for="split-focus">
+        <input id="split-focus" type="checkbox" checked />
+        <span>Focus new pane</span>
+      </label>
+    </div>
+  </div>
+
+  <div id="worktree-section" class="section" hidden>
+    <div class="row">
+      <label for="wt-base">Base Ref</label>
+      <input id="wt-base" type="text" placeholder="Optional (defaults to current ref)" />
+    </div>
+    <div class="row">
+      <label for="wt-focus">Focus</label>
+      <label class="checkbox-wrap" for="wt-focus">
+        <input id="wt-focus" type="checkbox" checked />
+        <span>Focus new worktree</span>
+      </label>
+    </div>
+    <div class="hint">Targets the currently focused Herdr workspace.</div>
+  </div>
 
   <script>
+    const ACTION_SPLIT = 'cc.femto.streamdock.herdr.split';
+    const ACTION_WORKTREE = 'cc.femto.streamdock.herdr.worktree';
+
     let websocket = null;
     let uuid = null;
-    const styleEl = document.getElementById('style');
+    let currentAction = '';
 
-    function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent) {
+    const styleEl = document.getElementById('style');
+    const splitSection = document.getElementById('split-section');
+    const splitDirectionEl = document.getElementById('split-direction');
+    const splitPresetEl = document.getElementById('split-preset');
+    const splitCustomRow = document.getElementById('split-custom-row');
+    const splitCommandEl = document.getElementById('split-command');
+    const splitLabelEl = document.getElementById('split-label');
+    const splitFocusEl = document.getElementById('split-focus');
+
+    const worktreeSection = document.getElementById('worktree-section');
+    const wtBaseEl = document.getElementById('wt-base');
+    const wtFocusEl = document.getElementById('wt-focus');
+
+    function syncSplitCustomVisibility() {
+      splitCustomRow.hidden = splitPresetEl.value !== 'custom';
+    }
+
+    function applyActionSettings(settings) {
+      const s = settings && typeof settings === 'object' ? settings : {};
+      if (currentAction === ACTION_SPLIT) {
+        splitDirectionEl.value = s.direction === 'down' ? 'down' : 'right';
+        splitPresetEl.value =
+          s.preset === 'hunk' || s.preset === 'custom' ? s.preset : 'shell';
+        splitCommandEl.value = typeof s.command === 'string' ? s.command : '';
+        splitLabelEl.value = typeof s.label === 'string' ? s.label : '';
+        splitFocusEl.checked = s.focus !== false;
+        syncSplitCustomVisibility();
+      } else if (currentAction === ACTION_WORKTREE) {
+        wtBaseEl.value = typeof s.base === 'string' ? s.base : '';
+        wtFocusEl.checked = s.focus !== false;
+      }
+    }
+
+    function saveActionSettings() {
+      if (!websocket || websocket.readyState !== WebSocket.OPEN) return;
+      let payload = null;
+      if (currentAction === ACTION_SPLIT) {
+        payload = {
+          direction: splitDirectionEl.value === 'down' ? 'down' : 'right',
+          preset: splitPresetEl.value,
+          command: splitCommandEl.value,
+          label: splitLabelEl.value,
+          focus: splitFocusEl.checked,
+        };
+      } else if (currentAction === ACTION_WORKTREE) {
+        payload = {
+          base: wtBaseEl.value,
+          focus: wtFocusEl.checked,
+        };
+      }
+      if (payload) {
+        websocket.send(JSON.stringify({
+          event: 'setSettings',
+          context: uuid,
+          payload,
+        }));
+      }
+    }
+
+    function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, _inInfo, inActionInfo) {
       uuid = inUUID;
+      try {
+        const info = typeof inActionInfo === 'string' ? JSON.parse(inActionInfo) : inActionInfo;
+        currentAction = info?.action || '';
+        splitSection.hidden = currentAction !== ACTION_SPLIT;
+        worktreeSection.hidden = currentAction !== ACTION_WORKTREE;
+        applyActionSettings(info?.payload?.settings);
+      } catch {}
+
       websocket = new WebSocket('ws://127.0.0.1:' + inPort);
       websocket.onopen = () => {
         websocket.send(JSON.stringify({ event: inRegisterEvent, uuid }));
         websocket.send(JSON.stringify({ event: 'getGlobalSettings', context: uuid }));
+        if (currentAction === ACTION_SPLIT || currentAction === ACTION_WORKTREE) {
+          websocket.send(JSON.stringify({ event: 'getSettings', context: uuid }));
+        }
       };
       websocket.onmessage = (evt) => {
         try {
@@ -72,6 +213,8 @@
           if (msg.event === 'didReceiveGlobalSettings') {
             const style = msg.payload?.settings?.style || 'herdr';
             styleEl.value = style;
+          } else if (msg.event === 'didReceiveSettings') {
+            applyActionSettings(msg.payload?.settings);
           }
         } catch {}
       };
@@ -86,6 +229,18 @@
         }));
       }
     });
+
+    splitDirectionEl.addEventListener('change', saveActionSettings);
+    splitPresetEl.addEventListener('change', () => {
+      syncSplitCustomVisibility();
+      saveActionSettings();
+    });
+    splitCommandEl.addEventListener('input', saveActionSettings);
+    splitLabelEl.addEventListener('input', saveActionSettings);
+    splitFocusEl.addEventListener('change', saveActionSettings);
+
+    wtBaseEl.addEventListener('input', saveActionSettings);
+    wtFocusEl.addEventListener('change', saveActionSettings);
   </script>
 </body>
 </html>
