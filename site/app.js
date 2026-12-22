@@ -1,5 +1,5 @@
 import { getInstallRecipe, HOSTS_BY_OS, OS_LIST } from './install-data.js';
-import { renderSummarySvg, renderTileSvg, VALID_STYLES } from './render.esm.js';
+import { renderSummarySvg, renderTileSvg, renderWorkflowSvg, VALID_STYLES } from './render.esm.js';
 
 const THEME_META = [
   {
@@ -483,6 +483,38 @@ function renderTileShowcase() {
   const summaryActive = renderSummarySvg({ wait: 2, run: 4, done: 4, err: 1, total: 15 }, false);
   const summaryOffline = renderSummarySvg(null, true);
 
+  const splitHunk = renderWorkflowSvg(
+    {
+      kind: 'split',
+      direction: 'right',
+      preset: 'hunk',
+      command: 'hunk diff --watch --wrap',
+      label: '',
+    },
+    { ready: true },
+    false,
+    state.theme,
+  );
+  const splitDown = renderWorkflowSvg(
+    { kind: 'split', direction: 'down', preset: 'shell', command: '', label: '' },
+    { ready: true },
+    false,
+    state.theme,
+  );
+
+  const worktreeActive = renderWorkflowSvg(
+    { kind: 'worktree', base: '' },
+    { ready: true, workspaceLabel: 'streamdock-herdr' },
+    false,
+    state.theme,
+  );
+  const worktreeOk = renderWorkflowSvg(
+    { kind: 'worktree', base: '' },
+    { ready: true, workspaceLabel: 'streamdock-herdr', feedback: 'ok' },
+    false,
+    state.theme,
+  );
+
   const specs = [
     {
       title: 'Herdr Agent Slot',
@@ -511,6 +543,20 @@ function renderTileShowcase() {
       body: 'Compact 2x2 live status matrix counting WAIT, RUN, DONE, and ERR across your entire Herdr fleet plus total agent count. Border highlights amber or red while anything needs attention.',
       press: 'Jump to top WAIT / ERR pane',
       previews: [summaryActive, summaryOffline],
+    },
+    {
+      title: 'Herdr Split Pane',
+      uuid: 'cc.femto.streamdock.herdr.split',
+      body: 'Splits the focused Herdr pane right or down while preserving its working directory. Includes a built-in Hunk Diff preset (hunk diff --watch --wrap) or any custom command in the key inspector.',
+      press: 'herdr pane split + optional pane run',
+      previews: [splitHunk, splitDown],
+    },
+    {
+      title: 'Herdr New Worktree',
+      uuid: 'cc.femto.streamdock.herdr.worktree',
+      body: 'Displays the currently focused Herdr workspace name right on the key for live context and spawns a fresh Git worktree in that space with one press, flashing OK or ERR feedback.',
+      press: 'herdr worktree create --workspace &lt;focused&gt;',
+      previews: [worktreeActive, worktreeOk],
     },
   ];
 

@@ -118,7 +118,13 @@ test('renders fleet summary SVG and distinct keys', () => {
 
 test('renders split and worktree workflow tiles across all six styles with distinct outputs and keys', () => {
   const styles = ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon'];
-  const splitConfig = { kind: 'split', direction: 'right', preset: 'shell', command: '', label: '' };
+  const splitConfig = {
+    kind: 'split',
+    direction: 'right',
+    preset: 'shell',
+    command: '',
+    label: '',
+  };
   const hunkConfig = {
     kind: 'split',
     direction: 'right',
@@ -129,8 +135,12 @@ test('renders split and worktree workflow tiles across all six styles with disti
   const wtConfig = { kind: 'worktree', base: '' };
   const readyState = { ready: true, workspaceLabel: 'streamdock-herdr', feedback: '' };
 
-  const splitSvgs = new Set(styles.map((s) => renderWorkflowSvg(splitConfig, readyState, false, s)));
-  const splitKeys = new Set(styles.map((s) => renderWorkflowKey(splitConfig, readyState, false, s)));
+  const splitSvgs = new Set(
+    styles.map((s) => renderWorkflowSvg(splitConfig, readyState, false, s)),
+  );
+  const splitKeys = new Set(
+    styles.map((s) => renderWorkflowKey(splitConfig, readyState, false, s)),
+  );
   expect(splitSvgs.size).toBe(styles.length);
   expect(splitKeys.size).toBe(styles.length);
 

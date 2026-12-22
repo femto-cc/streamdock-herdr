@@ -369,7 +369,9 @@ test('split pane tile splits focused pane with cwd and hunk preset, flashing OK 
     });
     await controller.refresh();
 
-    const initialImg = sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1);
+    const initialImg = sent
+      .filter((m) => m.event === 'setImage' && m.context === 'ctx-split')
+      .at(-1);
     expect(decodeDataUri(initialImg.payload.image)).toContain('HUNK');
 
     await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
@@ -388,7 +390,9 @@ test('split pane tile splits focused pane with cwd and hunk preset, flashing OK 
     expect(decodeDataUri(okImg.payload.image)).toContain('OK');
 
     await vi.advanceTimersByTimeAsync(500);
-    const clearedImg = sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1);
+    const clearedImg = sent
+      .filter((m) => m.event === 'setImage' && m.context === 'ctx-split')
+      .at(-1);
     expect(decodeDataUri(clearedImg.payload.image)).not.toContain('>OK<');
   } finally {
     vi.useRealTimers();
@@ -437,7 +441,9 @@ test('split pane tile updates settings via didReceiveSettings and flashes ERR on
       event: 'didReceiveSettings',
       action: 'cc.femto.streamdock.herdr.split',
       context: 'ctx-split',
-      payload: { settings: { direction: 'down', preset: 'custom', command: 'lazygit', label: 'GIT' } },
+      payload: {
+        settings: { direction: 'down', preset: 'custom', command: 'lazygit', label: 'GIT' },
+      },
     });
     lastSvg = decodeDataUri(
       sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
