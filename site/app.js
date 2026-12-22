@@ -519,7 +519,7 @@ function renderTileShowcase() {
     .map(
       (s) => `
       <article class="tile-spec">
-        <div class="tile-preview-pair">
+        <div class="tile-preview-pair" aria-hidden="true">
           <div class="tile-frame">${s.previews[0]}</div>
           <div class="tile-frame tile-frame-sm">${s.previews[1]}</div>
         </div>
@@ -548,7 +548,7 @@ function renderThemeShowcase() {
       const svg = renderTileSvg(sample.agent, idx + 1, false, theme.id);
       return `
         <div class="theme-sample">
-          <div class="theme-sample-key">${svg}</div>
+          <div class="theme-sample-key" aria-hidden="true">${svg}</div>
           <span class="theme-sample-label">${sample.label}</span>
         </div>`;
     }).join('');
@@ -566,9 +566,10 @@ function renderThemeShowcase() {
     const applyBtn = row.querySelector('[data-apply-theme]');
     applyBtn.addEventListener('click', () => {
       setTheme(theme.id);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       document
         .getElementById('hero-stage')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
     });
 
     container.appendChild(row);
