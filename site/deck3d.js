@@ -7,7 +7,7 @@ const KEY_COUNT = COLS * ROWS;
 
 const KEY_SIZE = 0.68;
 const KEY_GAP = 0.14;
-const CAP_DEPTH = 0.19;
+const CAP_DEPTH = 0.145;
 const GRID_W = COLS * KEY_SIZE + (COLS - 1) * KEY_GAP;
 const GRID_H = ROWS * KEY_SIZE + (ROWS - 1) * KEY_GAP;
 
@@ -123,9 +123,9 @@ const ACRYLIC_FRAG = /* glsl */ `
     vec3 Nw = normalize(vWorldNormal);
     vec3 Vw = normalize(cameraPosition - vWorldPos);
 
-    // Optical thickness: LCD sits recessed inside the molded acrylic block with clean margin before bevels
-    float lcdZ = -uCapDepth * 0.33;
-    float screenSpan = uKeySize * 0.775;
+    // Optical thickness: LCD sits recessed inside the molded acrylic block
+    float lcdZ = -uCapDepth * 0.39;
+    float screenSpan = uKeySize * 0.80;
 
     // Slightly stronger refraction bend near the curved bevel shoulders for unmistakable acrylic distortion
     float shoulder = 1.0 - clamp(N.z, 0.0, 1.0);
@@ -202,7 +202,7 @@ const ACRYLIC_FRAG = /* glsl */ `
 `;
 
 function createPillowedKeycapGeometry(size, depth) {
-  const geo = new RoundedBoxGeometry(size, size, depth, 8, 0.082);
+  const geo = new RoundedBoxGeometry(size, size, depth, 8, 0.062);
   const pos = geo.attributes.position;
   const half = size * 0.5;
   const halfD = depth * 0.5;
@@ -217,7 +217,7 @@ function createPillowedKeycapGeometry(size, depth) {
       const ny = y / half;
       const r2 = Math.min(nx * nx + ny * ny, 1.4);
       const frontWeight = Math.min(z / halfD, 1.0);
-      const dome = Math.max(0, 1.0 - r2 * 0.72) * 0.024 * frontWeight * frontWeight;
+      const dome = Math.max(0, 1.0 - r2 * 0.72) * 0.018 * frontWeight * frontWeight;
       pos.setZ(i, z + dome);
     }
   }
@@ -435,8 +435,8 @@ export function createDeck3D(container, options = {}) {
   standSpine.receiveShadow = true;
   standGroup.add(standSpine);
 
-  const wellGeo = new RoundedBoxGeometry(KEY_SIZE + 0.05, KEY_SIZE + 0.05, 0.05, 2, 0.04);
-  const skirtGeo = new RoundedBoxGeometry(KEY_SIZE - 0.04, KEY_SIZE - 0.04, 0.1, 3, 0.045);
+  const wellGeo = new RoundedBoxGeometry(KEY_SIZE + 0.05, KEY_SIZE + 0.05, 0.05, 2, 0.038);
+  const skirtGeo = new RoundedBoxGeometry(KEY_SIZE - 0.04, KEY_SIZE - 0.04, 0.08, 3, 0.035);
   const capGeo = createPillowedKeycapGeometry(KEY_SIZE, CAP_DEPTH);
 
   const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -454,12 +454,12 @@ export function createDeck3D(container, options = {}) {
     bodyGroup.add(well);
 
     const keyGroup = new THREE.Group();
-    const restZ = BODY_D / 2 + 0.09;
+    const restZ = BODY_D / 2 + 0.072;
     keyGroup.position.set(x, y, restZ);
     bodyGroup.add(keyGroup);
 
     const skirt = new THREE.Mesh(skirtGeo, chassisMat);
-    skirt.position.z = -0.055;
+    skirt.position.z = -0.04;
     keyGroup.add(skirt);
 
     const { canvas, ctx, texture } = createKeyTexture();
@@ -477,7 +477,7 @@ export function createDeck3D(container, options = {}) {
     });
 
     const cap = new THREE.Mesh(capGeo, capMat);
-    cap.position.z = 0.065;
+    cap.position.z = 0.04;
     cap.castShadow = true;
     cap.userData.keyIndex = i;
     keyGroup.add(cap);
@@ -536,7 +536,7 @@ export function createDeck3D(container, options = {}) {
   function triggerKeyPress(index) {
     const key = keys[index];
     if (!key) return;
-    key.targetDepth = 0.075;
+    key.targetDepth = 0.058;
     setTimeout(() => {
       if (!disposed) key.targetDepth = 0;
     }, 135);
@@ -611,11 +611,28 @@ export function createDeck3D(container, options = {}) {
     if (!dragging) renderer.domElement.style.cursor = 'grab';
   }
 
+  function onContextMenu(e) {
+    e.preventDefault();
+  }
+
+  function onTouchStart(e) {
+    if (e.touches.length === 1) {
+      e.preventDefault();
+    }
+  }
+
+  function onSelectStart(e) {
+    e.preventDefault();
+  }
+
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
   renderer.domElement.addEventListener('pointermove', onPointerMove);
   renderer.domElement.addEventListener('pointerup', onPointerUp);
   renderer.domElement.addEventListener('pointercancel', onPointerCancel);
   renderer.domElement.addEventListener('pointerleave', onPointerLeave);
+  renderer.domElement.addEventListener('contextmenu', onContextMenu);
+  renderer.domElement.addEventListener('touchstart', onTouchStart, { passive: false });
+  renderer.domElement.addEventListener('selectstart', onSelectStart);
 
   function resize() {
     if (disposed) return;
@@ -700,6 +717,9 @@ export function createDeck3D(container, options = {}) {
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
+      renderer.domElement.removeEventListener('contextmenu', onContextMenu);
+      renderer.domElement.removeEventListener('touchstart', onTouchStart);
+      renderer.domElement.removeEventListener('selectstart', onSelectStart);
       for (const k of keys) {
         k.texture.dispose();
         k.capMat.dispose();

@@ -275,13 +275,21 @@ pre {
   border: 1px solid var(--border);
   overflow: hidden;
   box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .deck-canvas-host {
   position: absolute;
   inset: 0;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .deck-canvas-host:active {
@@ -292,6 +300,10 @@ pre {
   display: block;
   width: 100% !important;
   height: 100% !important;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .deck-kbd-controls {
