@@ -295,27 +295,35 @@ pre {
 
 /* 3D Stage */
 .hero-stage-wrap {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   min-width: 0;
+  overflow: visible;
 }
 
 .hero-stage {
   position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 11;
-  min-height: 360px;
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(ellipse 80% 70% at 50% 42%, var(--stage-hi) 0%, var(--stage-mid) 68%, var(--well) 100%);
-  border: 1px solid var(--border);
-  overflow: hidden;
-  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+  width: calc(100% + 96px);
+  margin: -48px -48px -42px;
+  aspect-ratio: 4 / 3;
+  min-height: 520px;
+  background: transparent;
+  border: none;
+  overflow: visible;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 900px) {
+  .hero-stage {
+    width: 100%;
+    margin: -16px 0 -18px;
+    min-height: 360px;
+  }
 }
 
 .deck-canvas-host {
@@ -421,8 +429,8 @@ pre {
 
 .fallback-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .fallback-key {
@@ -449,6 +457,8 @@ pre {
 
 /* Stage controls */
 .stage-controls {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -456,10 +466,40 @@ pre {
   gap: 0.625rem;
 }
 
-.theme-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.55rem 0.3rem 0.75rem;
+}
+
+.theme-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+}
+
+.theme-select {
+  background: var(--surface-raised);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.32rem 1.6rem 0.32rem 0.6rem;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .theme-pill {
@@ -517,6 +557,8 @@ pre {
 }
 
 .readout-bar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 0.6rem;

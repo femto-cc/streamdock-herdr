@@ -171,7 +171,7 @@ const INITIAL_FLEET = [
   },
 ];
 
-const VISIBLE_SLOTS = 12;
+const VISIBLE_SLOTS = 3;
 
 const state = {
   theme: 'herdr',
@@ -228,11 +228,11 @@ function buildDeckModel() {
     });
   }
 
-  // Key 13: Next Waiting (Triage)
+  // Key 4: Next Waiting (Triage)
   const topUrgent = urgent[0] || null;
   const triageBadge = urgent.length > 1 ? `${urgent.length}!` : '';
   svgs.push(
-    renderTileSvg(topUrgent, 13, false, state.theme, {
+    renderTileSvg(topUrgent, 4, false, state.theme, {
       mode: 'triage',
       badge: triageBadge,
       alert: urgent.length > 0,
@@ -240,35 +240,35 @@ function buildDeckModel() {
   );
   descriptors.push({
     kind: 'triage',
-    keyNum: 13,
+    keyNum: 4,
     agent: topUrgent,
     urgentCount: urgent.length,
   });
 
-  // Key 14: Overflow Cycler
+  // Key 5: Overflow Cycler
   const overflowIdx = overflowAgents.length > 0 ? state.overflowCursor % overflowAgents.length : 0;
   const overflowAgent = overflowAgents[overflowIdx] || null;
   const overflowBadge =
     overflowAgents.length > 0 ? `${overflowIdx + 1}/${overflowAgents.length}` : '';
   svgs.push(
-    renderTileSvg(overflowAgent, 14, false, state.theme, {
+    renderTileSvg(overflowAgent, 5, false, state.theme, {
       mode: 'overflow',
       badge: overflowBadge,
     }),
   );
   descriptors.push({
     kind: 'overflow',
-    keyNum: 14,
+    keyNum: 5,
     agent: overflowAgent,
     overflowCount: overflowAgents.length,
     overflowIdx,
   });
 
-  // Key 15: Fleet Summary
+  // Key 6: Fleet Summary
   svgs.push(renderSummarySvg(counts, false));
   descriptors.push({
     kind: 'summary',
-    keyNum: 15,
+    keyNum: 6,
     agent: topUrgent,
     counts,
   });
@@ -431,19 +431,18 @@ function handleKeyPress(index, meta = {}) {
   syncDeck();
 }
 
-function renderHeroThemePills() {
-  const wrap = document.getElementById('hero-themes');
-  if (!wrap) return;
-  wrap.innerHTML = '';
+function initHeroThemeSelect() {
+  const select = document.getElementById('hero-theme-select');
+  if (!select) return;
+  select.innerHTML = '';
   for (const theme of THEME_META) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'theme-pill';
-    btn.textContent = theme.name;
-    btn.setAttribute('aria-pressed', String(theme.id === state.theme));
-    btn.addEventListener('click', () => setTheme(theme.id));
-    wrap.appendChild(btn);
+    const opt = document.createElement('option');
+    opt.value = theme.id;
+    opt.textContent = theme.name;
+    select.appendChild(opt);
   }
+  select.value = state.theme;
+  select.addEventListener('change', () => setTheme(select.value));
 }
 
 function renderTileShowcase() {
@@ -565,9 +564,10 @@ function renderThemeShowcase() {
 }
 
 function updateThemeHighlights() {
-  document.querySelectorAll('#hero-themes .theme-pill').forEach((btn, idx) => {
-    btn.setAttribute('aria-pressed', String(THEME_META[idx].id === state.theme));
-  });
+  const select = document.getElementById('hero-theme-select');
+  if (select && select.value !== state.theme) {
+    select.value = state.theme;
+  }
   document.querySelectorAll('#theme-showcase .theme-row').forEach((row) => {
     row.classList.toggle('is-active', row.dataset.themeId === state.theme);
   });
@@ -722,7 +722,7 @@ async function initDeck() {
 }
 
 function init() {
-  renderHeroThemePills();
+  initHeroThemeSelect();
   renderTileShowcase();
   renderThemeShowcase();
   renderInstallSection();

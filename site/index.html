@@ -99,24 +99,26 @@
                 class="deck-canvas-host"
                 id="deck-canvas"
                 role="region"
-                aria-label="Interactive 3D StreamDock 293V3 model"
+                aria-label="Interactive 3D 3x2 StreamDock model"
               ></div>
               <div
                 class="deck-kbd-controls"
                 id="deck-kbd-controls"
                 role="group"
-                aria-label="StreamDock 293V3 keyboard controls"
+                aria-label="StreamDock keyboard controls"
               ></div>
               <div class="deck-fallback" id="deck-fallback" hidden>
                 <div class="fallback-bezel">
                   <div class="fallback-grid" id="fallback-grid"></div>
                 </div>
               </div>
-              <div class="stage-hint" id="stage-hint">Drag to inspect · Click any key to focus</div>
             </div>
 
             <div class="stage-controls">
-              <div class="theme-pills" id="hero-themes" role="group" aria-label="3D deck theme"></div>
+              <label class="theme-picker" for="hero-theme-select">
+                <span class="theme-label">Theme</span>
+                <select id="hero-theme-select" class="theme-select" aria-label="3D deck theme"></select>
+              </label>
               <button class="sim-toggle" id="sim-toggle" type="button" aria-pressed="true">
                 <span class="sim-dot" aria-hidden="true"></span>
                 <span id="sim-toggle-label">Live simulation</span>

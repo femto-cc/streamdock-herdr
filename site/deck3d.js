@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const COLS = 5;
-const ROWS = 3;
+const COLS = 3;
+const ROWS = 2;
 const KEY_COUNT = COLS * ROWS;
 
 const KEY_SIZE = 0.68;
@@ -11,10 +11,10 @@ const CAP_DEPTH = 0.145;
 const GRID_W = COLS * KEY_SIZE + (COLS - 1) * KEY_GAP;
 const GRID_H = ROWS * KEY_SIZE + (ROWS - 1) * KEY_GAP;
 
-const BODY_W = GRID_W + 0.64;
-const BODY_H = GRID_H + 0.72;
-const BODY_D = 0.42;
-const DECK_TILT_RAD = -0.54;
+const BODY_W = GRID_W + 0.3;
+const BODY_H = GRID_H + 0.3;
+const BODY_D = 0.36;
+const DECK_TILT_RAD = -0.42;
 
 const TEX_SIZE = 256;
 
@@ -201,6 +201,22 @@ const ACRYLIC_FRAG = /* glsl */ `
   }
 `;
 
+function traceRoundedRect(target, w, h, r, cx = 0, cy = 0) {
+  const hw = w / 2;
+  const hh = h / 2;
+  const rad = Math.min(r, hw, hh);
+  target.moveTo(cx - hw + rad, cy - hh);
+  target.lineTo(cx + hw - rad, cy - hh);
+  target.quadraticCurveTo(cx + hw, cy - hh, cx + hw, cy - hh + rad);
+  target.lineTo(cx + hw, cy + hh - rad);
+  target.quadraticCurveTo(cx + hw, cy + hh, cx + hw - rad, cy + hh);
+  target.lineTo(cx - hw + rad, cy + hh);
+  target.quadraticCurveTo(cx - hw, cy + hh, cx - hw, cy + hh - rad);
+  target.lineTo(cx - hw, cy - hh + rad);
+  target.quadraticCurveTo(cx - hw, cy - hh, cx - hw + rad, cy - hh);
+  return target;
+}
+
 function createPillowedKeycapGeometry(size, depth) {
   const geo = new RoundedBoxGeometry(size, size, depth, 8, 0.062);
   const pos = geo.attributes.position;
@@ -327,9 +343,9 @@ export function createDeck3D(container, options = {}) {
   const envTex = createDarkStudioEnvironment(renderer);
   scene.environment = envTex;
 
-  const camera = new THREE.PerspectiveCamera(30, 16 / 11, 0.1, 40);
-  camera.position.set(1.95, 1.75, 6.75);
-  const lookTarget = new THREE.Vector3(0, -0.14, 0);
+  const camera = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 40);
+  camera.position.set(0.58, 0.78, 4.55);
+  const lookTarget = new THREE.Vector3(0, -0.06, 0);
   camera.lookAt(lookTarget);
 
   const ambient = new THREE.AmbientLight(0xcbd5e1, 0.35);
@@ -337,15 +353,6 @@ export function createDeck3D(container, options = {}) {
 
   const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.75);
   keyLight.position.set(3.8, 6.2, 4.8);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 18;
-  keyLight.shadow.camera.left = -4.5;
-  keyLight.shadow.camera.right = 4.5;
-  keyLight.shadow.camera.top = 4.5;
-  keyLight.shadow.camera.bottom = -4.5;
-  keyLight.shadow.bias = -0.0008;
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.45);
@@ -355,14 +362,6 @@ export function createDeck3D(container, options = {}) {
   const frontFill = new THREE.DirectionalLight(0x94a3b8, 0.55);
   frontFill.position.set(0.4, -1.2, 4.5);
   scene.add(frontFill);
-
-  const deskGeo = new THREE.PlaneGeometry(20, 20);
-  const deskMat = new THREE.ShadowMaterial({ opacity: 0.55 });
-  const desk = new THREE.Mesh(deskGeo, deskMat);
-  desk.rotation.x = -Math.PI / 2;
-  desk.position.y = -1.42;
-  desk.receiveShadow = true;
-  scene.add(desk);
 
   const deckRig = new THREE.Group();
   scene.add(deckRig);
@@ -378,16 +377,10 @@ export function createDeck3D(container, options = {}) {
     metalness: 0.28,
   });
 
-  const bezelLipMat = new THREE.MeshStandardMaterial({
-    color: 0x262e3d,
-    roughness: 0.32,
-    metalness: 0.55,
-  });
-
   const recessMat = new THREE.MeshStandardMaterial({
     color: 0x05070a,
-    roughness: 0.82,
-    metalness: 0.08,
+    roughness: 0.85,
+    metalness: 0.06,
   });
 
   const standMat = new THREE.MeshStandardMaterial({
@@ -396,46 +389,64 @@ export function createDeck3D(container, options = {}) {
     metalness: 0.22,
   });
 
-  const chassisGeo = new RoundedBoxGeometry(BODY_W, BODY_H, BODY_D, 5, 0.14);
-  const chassis = new THREE.Mesh(chassisGeo, chassisMat);
-  chassis.castShadow = true;
-  chassis.receiveShadow = true;
-  bodyGroup.add(chassis);
+  const FACE_RADIUS = 0.22;
+  const FACE_DEPTH = 0.095;
+  const CUTOUT_SIZE = KEY_SIZE + 0.065;
+  const CUTOUT_RADIUS = 0.085;
+  const BACK_DEPTH = BODY_D - FACE_DEPTH;
 
-  const lipGeo = new RoundedBoxGeometry(BODY_W - 0.1, BODY_H - 0.1, 0.06, 4, 0.11);
-  const lip = new THREE.Mesh(lipGeo, bezelLipMat);
-  lip.position.z = BODY_D / 2 - 0.015;
-  bodyGroup.add(lip);
+  const backShape = traceRoundedRect(new THREE.Shape(), BODY_W, BODY_H, FACE_RADIUS);
+  const backGeo = new THREE.ExtrudeGeometry(backShape, {
+    depth: BACK_DEPTH,
+    bevelEnabled: true,
+    bevelThickness: 0.032,
+    bevelSize: 0.028,
+    bevelSegments: 5,
+    curveSegments: 20,
+  });
+  backGeo.translate(0, 0, -BODY_D / 2);
+  const chassisBack = new THREE.Mesh(backGeo, chassisMat);
+  bodyGroup.add(chassisBack);
 
-  const bedGeo = new RoundedBoxGeometry(GRID_W + 0.18, GRID_H + 0.18, 0.08, 3, 0.06);
-  const bed = new THREE.Mesh(bedGeo, recessMat);
-  bed.position.set(0, 0.04, BODY_D / 2 + 0.004);
-  bodyGroup.add(bed);
-
-  const chinGeo = new RoundedBoxGeometry(0.92, 0.03, 0.02, 2, 0.01);
-  const chin = new THREE.Mesh(chinGeo, bezelLipMat);
-  chin.position.set(0, -BODY_H / 2 + 0.16, BODY_D / 2 + 0.014);
-  bodyGroup.add(chin);
+  const faceShape = traceRoundedRect(new THREE.Shape(), BODY_W, BODY_H, FACE_RADIUS);
+  for (let i = 0; i < KEY_COUNT; i += 1) {
+    const col = i % COLS;
+    const row = Math.floor(i / COLS);
+    const kx = -GRID_W / 2 + KEY_SIZE / 2 + col * (KEY_SIZE + KEY_GAP);
+    const ky = GRID_H / 2 - KEY_SIZE / 2 - row * (KEY_SIZE + KEY_GAP);
+    faceShape.holes.push(
+      traceRoundedRect(new THREE.Path(), CUTOUT_SIZE, CUTOUT_SIZE, CUTOUT_RADIUS, kx, ky),
+    );
+  }
+  const faceGeo = new THREE.ExtrudeGeometry(faceShape, {
+    depth: FACE_DEPTH,
+    bevelEnabled: true,
+    bevelThickness: 0.024,
+    bevelSize: 0.022,
+    bevelSegments: 5,
+    curveSegments: 20,
+  });
+  faceGeo.translate(0, 0, BODY_D / 2 - FACE_DEPTH);
+  const faceplate = new THREE.Mesh(faceGeo, chassisMat);
+  bodyGroup.add(faceplate);
 
   const standGroup = new THREE.Group();
   deckRig.add(standGroup);
 
-  const standBaseGeo = new RoundedBoxGeometry(BODY_W * 0.72, 0.12, 1.9, 3, 0.045);
+  const standBaseGeo = new RoundedBoxGeometry(BODY_W * 0.74, 0.11, 1.45, 3, 0.045);
   const standBase = new THREE.Mesh(standBaseGeo, standMat);
-  standBase.position.set(0, -1.34, -0.34);
-  standBase.castShadow = true;
-  standBase.receiveShadow = true;
+  standBase.position.set(0, -0.88, -0.24);
   standGroup.add(standBase);
 
-  const standSpineGeo = new RoundedBoxGeometry(BODY_W * 0.56, 1.32, 0.24, 3, 0.05);
+  const standSpineGeo = new RoundedBoxGeometry(BODY_W * 0.54, 0.88, 0.22, 3, 0.05);
   const standSpine = new THREE.Mesh(standSpineGeo, standMat);
-  standSpine.position.set(0, -0.7, -0.62);
+  standSpine.position.set(0, -0.44, -0.44);
   standSpine.rotation.x = 0.28;
   standSpine.castShadow = true;
   standSpine.receiveShadow = true;
   standGroup.add(standSpine);
 
-  const wellGeo = new RoundedBoxGeometry(KEY_SIZE + 0.05, KEY_SIZE + 0.05, 0.05, 2, 0.038);
+  const wellGeo = new THREE.PlaneGeometry(CUTOUT_SIZE + 0.04, CUTOUT_SIZE + 0.04);
   const skirtGeo = new RoundedBoxGeometry(KEY_SIZE - 0.04, KEY_SIZE - 0.04, 0.08, 3, 0.035);
   const capGeo = createPillowedKeycapGeometry(KEY_SIZE, CAP_DEPTH);
 
@@ -447,14 +458,14 @@ export function createDeck3D(container, options = {}) {
     const col = i % COLS;
     const row = Math.floor(i / COLS);
     const x = -GRID_W / 2 + KEY_SIZE / 2 + col * (KEY_SIZE + KEY_GAP);
-    const y = GRID_H / 2 - KEY_SIZE / 2 - row * (KEY_SIZE + KEY_GAP) + 0.04;
+    const y = GRID_H / 2 - KEY_SIZE / 2 - row * (KEY_SIZE + KEY_GAP);
 
     const well = new THREE.Mesh(wellGeo, recessMat);
-    well.position.set(x, y, BODY_D / 2 + 0.02);
+    well.position.set(x, y, BODY_D / 2 - FACE_DEPTH + 0.015);
     bodyGroup.add(well);
 
     const keyGroup = new THREE.Group();
-    const restZ = BODY_D / 2 + 0.072;
+    const restZ = BODY_D / 2 + 0.042;
     keyGroup.position.set(x, y, restZ);
     bodyGroup.add(keyGroup);
 
