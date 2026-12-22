@@ -1,5 +1,5 @@
 const PLUGIN_DIR = 'cc.femto.streamdock.herdr.sdPlugin';
-const REPO_URL = 'https://github.com/hpost/streamdock-herdr.git';
+const REPO_URL = 'https://github.com/femto-cc/streamdock-herdr.git';
 
 export const OS_LIST = [
   { id: 'macos', label: 'macOS' },
