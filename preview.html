@@ -58,6 +58,10 @@
       gap: 24px;
       align-items: center;
     }
+    .chassis-alu {
+      background: linear-gradient(150deg, #4b5563, #2d333d 48%, #3f4754);
+      border-color: #64748b;
+    }
     .n3-left { display: flex; flex-direction: column; gap: 18px; }
     .n3-right {
       display: flex;
@@ -351,6 +355,120 @@
       <h2>Elgato Stream Deck MK.2 (15 keys · 72×72)</h2>
       <div class="chassis">
         <div class="lcd-grid cols-5" data-px="72"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="#F97316"/>
+  <text x="44" y="33" fill="#F97316" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">wait</text>
+  <text x="16" y="68" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">streamdock</text><text x="16" y="93" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">herdr</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">omp</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · api-gateway (DONE)" onclick="logPress('claude · api-gateway (DONE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="#5EEAD4"/>
+  <text x="44" y="33" fill="#5EEAD4" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">done</text>
+  <text x="16" y="68" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">api</text><text x="16" y="93" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">gateway</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">claude</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · web-app (RUN)" onclick="logPress('codex · web-app (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#1A1B2E"/>
+  <circle cx="26" cy="28" r="9" fill="none" stroke="#FACC15" stroke-width="2.5"/><circle cx="26" cy="28" r="4.5" fill="#FACC15"/>
+  <text x="44" y="33" fill="#FACC15" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">run</text>
+  <text x="16" y="82" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">web-app</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">codex</text>
+  <rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="#818CF8" stroke-width="4"/>
+</svg></button>
+<button class="lcd-key" title="gemini · billing-svc (IDLE)" onclick="logPress('gemini · billing-svc (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="68" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">billing</text><text x="16" y="93" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">svc</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">gemini</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · docs-site (ERR)" onclick="logPress('claude · docs-site (ERR)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="#F87171"/>
+  <text x="44" y="33" fill="#F87171" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">err</text>
+  <text x="16" y="82" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">docs-site</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">claude</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · search-index (RUN)" onclick="logPress('omp · search-index (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="9" fill="none" stroke="#FACC15" stroke-width="2.5"/><circle cx="26" cy="28" r="4.5" fill="#FACC15"/>
+  <text x="44" y="33" fill="#FACC15" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">run</text>
+  <text x="16" y="68" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">search</text><text x="16" y="93" fill="#F9FAFB" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">index</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">omp</text>
+  
+</svg></button>
+<button class="lcd-key" title="aider · auth-worker (IDLE)" onclick="logPress('aider · auth-worker (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="68" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">auth</text><text x="16" y="93" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">worker</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">aider</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · mobile-sdk (IDLE)" onclick="logPress('codex · mobile-sdk (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="82" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">mobile-sdk</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">codex</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · infra-tf (IDLE)" onclick="logPress('claude · infra-tf (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="82" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">infra-tf</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">claude</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · metrics-pipe (IDLE)" onclick="logPress('omp · metrics-pipe (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="68" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">metrics</text><text x="16" y="93" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">pipe</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">omp</text>
+  
+</svg></button>
+<button class="lcd-key" title="gemini · worker-queue (IDLE)" onclick="logPress('gemini · worker-queue (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <circle cx="26" cy="28" r="8" fill="none" stroke="#6B7280" stroke-width="3"/>
+  <text x="44" y="33" fill="#6B7280" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">idle</text>
+  <text x="16" y="68" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">worker</text><text x="16" y="93" fill="#9CA3AF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">queue</text>
+  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">gemini</text>
+  
+</svg></button>
+<button class="lcd-key" title="Empty slot #12" onclick="logPress('Empty slot #12')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#12</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #13" onclick="logPress('Empty slot #13')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#13</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #14" onclick="logPress('Empty slot #14')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#14</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #15" onclick="logPress('Empty slot #15')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#15</text>
+</svg></button></div>
+      </div>
+    </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
   <circle cx="26" cy="28" r="8" fill="#F97316"/>
   <text x="44" y="33" fill="#F97316" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">wait</text>
@@ -785,6 +903,131 @@
 </svg></button></div>
       </div>
     </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#431407"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#F97316"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">WAIT</text>
+  <circle cx="122" cy="24" r="8" fill="#8B5CF6"/>
+  <text x="72" y="68" text-anchor="middle" fill="#FFF7ED" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">streamdock</text><text x="72" y="94" text-anchor="middle" fill="#FFF7ED" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">herdr</text>
+  <text x="72" y="130" text-anchor="middle" fill="#F97316" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">OMP</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · api-gateway (DONE)" onclick="logPress('claude · api-gateway (DONE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#042F2E"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#14B8A6"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">DONE</text>
+  <circle cx="122" cy="24" r="8" fill="#E07A5F"/>
+  <text x="72" y="68" text-anchor="middle" fill="#F0FDFA" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">api</text><text x="72" y="94" text-anchor="middle" fill="#F0FDFA" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">gateway</text>
+  <text x="72" y="130" text-anchor="middle" fill="#14B8A6" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CLAUDE</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · web-app (RUN)" onclick="logPress('codex · web-app (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#422006"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#EAB308"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">RUN</text>
+  <circle cx="122" cy="24" r="8" fill="#3B82F6"/>
+  <text x="72" y="82" text-anchor="middle" fill="#FEFCE8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">web-app</text>
+  <text x="72" y="130" text-anchor="middle" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CODEX</text>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+</svg></button>
+<button class="lcd-key" title="gemini · billing-svc (IDLE)" onclick="logPress('gemini · billing-svc (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#06B6D4"/>
+  <text x="72" y="68" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">billing</text><text x="72" y="94" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">svc</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">GEMINI</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · docs-site (ERR)" onclick="logPress('claude · docs-site (ERR)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#450A0A"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#EF4444"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">ERR</text>
+  <circle cx="122" cy="24" r="8" fill="#E07A5F"/>
+  <text x="72" y="82" text-anchor="middle" fill="#FEF2F2" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">docs-site</text>
+  <text x="72" y="130" text-anchor="middle" fill="#EF4444" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CLAUDE</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · search-index (RUN)" onclick="logPress('omp · search-index (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#422006"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#EAB308"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">RUN</text>
+  <circle cx="122" cy="24" r="8" fill="#8B5CF6"/>
+  <text x="72" y="68" text-anchor="middle" fill="#FEFCE8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">search</text><text x="72" y="94" text-anchor="middle" fill="#FEFCE8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">index</text>
+  <text x="72" y="130" text-anchor="middle" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">OMP</text>
+  
+</svg></button>
+<button class="lcd-key" title="aider · auth-worker (IDLE)" onclick="logPress('aider · auth-worker (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#14B8A6"/>
+  <text x="72" y="68" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">auth</text><text x="72" y="94" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">worker</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">AIDER</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · mobile-sdk (IDLE)" onclick="logPress('codex · mobile-sdk (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#3B82F6"/>
+  <text x="72" y="82" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">mobile-sdk</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CODEX</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · infra-tf (IDLE)" onclick="logPress('claude · infra-tf (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#E07A5F"/>
+  <text x="72" y="82" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">infra-tf</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">CLAUDE</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · metrics-pipe (IDLE)" onclick="logPress('omp · metrics-pipe (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#8B5CF6"/>
+  <text x="72" y="68" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">metrics</text><text x="72" y="94" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">pipe</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">OMP</text>
+  
+</svg></button>
+<button class="lcd-key" title="gemini · worker-queue (IDLE)" onclick="logPress('gemini · worker-queue (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <rect x="12" y="12" width="66" height="24" rx="12" fill="#4B5563"/>
+  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <circle cx="122" cy="24" r="8" fill="#06B6D4"/>
+  <text x="72" y="68" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">worker</text><text x="72" y="94" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">queue</text>
+  <text x="72" y="130" text-anchor="middle" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">GEMINI</text>
+  
+</svg></button>
+<button class="lcd-key" title="Empty slot #12" onclick="logPress('Empty slot #12')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#12</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #13" onclick="logPress('Empty slot #13')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#13</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #14" onclick="logPress('Empty slot #14')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#14</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #15" onclick="logPress('Empty slot #15')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#15</text>
+</svg></button></div>
+      </div>
+    </section>
   </div>
 <div class="style-panel" id="panel-pop" hidden>
     <section class="deck-card">
@@ -974,6 +1217,120 @@
       <h2>Elgato Stream Deck MK.2 (15 keys · 72×72)</h2>
       <div class="chassis">
         <div class="lcd-grid cols-5" data-px="72"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#F97316"/>
+  <text x="14" y="26" fill="#431407" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">WAIT</text>
+  <text x="130" y="26" text-anchor="end" fill="#431407" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">OMP</text>
+  <text x="72" y="66" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">streamdock</text><text x="72" y="92" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">herdr</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="claude · api-gateway (DONE)" onclick="logPress('claude · api-gateway (DONE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#14B8A6"/>
+  <text x="14" y="26" fill="#115E59" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">DONE</text>
+  <text x="130" y="26" text-anchor="end" fill="#115E59" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CLAUDE</text>
+  <text x="72" y="66" text-anchor="middle" fill="#042F2E" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">api</text><text x="72" y="92" text-anchor="middle" fill="#042F2E" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">gateway</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="codex · web-app (RUN)" onclick="logPress('codex · web-app (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#18181B"/>
+  <text x="14" y="26" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">RUN</text>
+  <text x="130" y="26" text-anchor="end" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CODEX</text>
+  <text x="72" y="80" text-anchor="middle" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">web-app</text>
+  <rect x="16" y="120" width="112" height="8" rx="4" fill="#27272A"/><rect x="16" y="120" width="68" height="8" rx="4" fill="#EAB308"/>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+</svg></button>
+<button class="lcd-key" title="gemini · billing-svc (IDLE)" onclick="logPress('gemini · billing-svc (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">GEMINI</text>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">billing</text><text x="72" y="92" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">svc</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="claude · docs-site (ERR)" onclick="logPress('claude · docs-site (ERR)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#EF4444"/>
+  <text x="14" y="26" fill="#FEE2E2" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">ERR</text>
+  <text x="130" y="26" text-anchor="end" fill="#FEE2E2" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CLAUDE</text>
+  <text x="72" y="80" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">docs-site</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="omp · search-index (RUN)" onclick="logPress('omp · search-index (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#18181B"/>
+  <text x="14" y="26" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">RUN</text>
+  <text x="130" y="26" text-anchor="end" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">OMP</text>
+  <text x="72" y="66" text-anchor="middle" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">search</text><text x="72" y="92" text-anchor="middle" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">index</text>
+  <rect x="16" y="120" width="112" height="8" rx="4" fill="#27272A"/><rect x="16" y="120" width="68" height="8" rx="4" fill="#EAB308"/>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#EAB308" stroke-width="3"/>
+</svg></button>
+<button class="lcd-key" title="aider · auth-worker (IDLE)" onclick="logPress('aider · auth-worker (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">AIDER</text>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">auth</text><text x="72" y="92" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">worker</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="codex · mobile-sdk (IDLE)" onclick="logPress('codex · mobile-sdk (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CODEX</text>
+  <text x="72" y="80" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">mobile-sdk</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="claude · infra-tf (IDLE)" onclick="logPress('claude · infra-tf (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">CLAUDE</text>
+  <text x="72" y="80" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">infra-tf</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="omp · metrics-pipe (IDLE)" onclick="logPress('omp · metrics-pipe (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">OMP</text>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">metrics</text><text x="72" y="92" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">pipe</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="gemini · worker-queue (IDLE)" onclick="logPress('gemini · worker-queue (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#111827"/>
+  <text x="14" y="26" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">IDLE</text>
+  <text x="130" y="26" text-anchor="end" fill="#4B5563" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">GEMINI</text>
+  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">worker</text><text x="72" y="92" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">queue</text>
+  
+  
+</svg></button>
+<button class="lcd-key" title="Empty slot #12" onclick="logPress('Empty slot #12')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#12</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #13" onclick="logPress('Empty slot #13')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#13</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #14" onclick="logPress('Empty slot #14')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#14</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #15" onclick="logPress('Empty slot #15')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#15</text>
+</svg></button></div>
+      </div>
+    </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#F97316"/>
   <text x="14" y="26" fill="#431407" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">WAIT</text>
   <text x="130" y="26" text-anchor="end" fill="#431407" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">OMP</text>
@@ -1408,6 +1765,131 @@
 </svg></button></div>
       </div>
     </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#F97316"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">OMP</text>
+  <text x="128" y="38" text-anchor="end" fill="#F97316" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">WAIT</text>
+  <text x="72" y="72" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">streamdock</text><text x="72" y="97" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">herdr</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">01</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · api-gateway (DONE)" onclick="logPress('claude · api-gateway (DONE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#14B8A6"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">CLAUDE</text>
+  <text x="128" y="38" text-anchor="end" fill="#14B8A6" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">DONE</text>
+  <text x="72" y="72" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">api</text><text x="72" y="97" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">gateway</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">02</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · web-app (RUN)" onclick="logPress('codex · web-app (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#EAB308"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">CODEX</text>
+  <text x="128" y="38" text-anchor="end" fill="#EAB308" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">RUN</text>
+  <text x="72" y="86" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">web-app</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">03</text>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#E2E8F0" stroke-width="4"/>
+</svg></button>
+<button class="lcd-key" title="gemini · billing-svc (IDLE)" onclick="logPress('gemini · billing-svc (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#334155"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">GEMINI</text>
+  <text x="128" y="38" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">IDLE</text>
+  <text x="72" y="72" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">billing</text><text x="72" y="97" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">svc</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">04</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · docs-site (ERR)" onclick="logPress('claude · docs-site (ERR)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#EF4444"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">CLAUDE</text>
+  <text x="128" y="38" text-anchor="end" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">ERR</text>
+  <text x="72" y="86" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">docs-site</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">05</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · search-index (RUN)" onclick="logPress('omp · search-index (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#EAB308"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">OMP</text>
+  <text x="128" y="38" text-anchor="end" fill="#EAB308" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">RUN</text>
+  <text x="72" y="72" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">search</text><text x="72" y="97" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">index</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">06</text>
+  
+</svg></button>
+<button class="lcd-key" title="aider · auth-worker (IDLE)" onclick="logPress('aider · auth-worker (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#334155"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">AIDER</text>
+  <text x="128" y="38" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">IDLE</text>
+  <text x="72" y="72" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">auth</text><text x="72" y="97" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">worker</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">07</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · mobile-sdk (IDLE)" onclick="logPress('codex · mobile-sdk (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#334155"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">CODEX</text>
+  <text x="128" y="38" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">IDLE</text>
+  <text x="72" y="86" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">mobile-sdk</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">08</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · infra-tf (IDLE)" onclick="logPress('claude · infra-tf (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#334155"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">CLAUDE</text>
+  <text x="128" y="38" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">IDLE</text>
+  <text x="72" y="86" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">infra-tf</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">09</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · metrics-pipe (IDLE)" onclick="logPress('omp · metrics-pipe (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#334155"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">OMP</text>
+  <text x="128" y="38" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">IDLE</text>
+  <text x="72" y="72" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">metrics</text><text x="72" y="97" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">pipe</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">10</text>
+  
+</svg></button>
+<button class="lcd-key" title="gemini · worker-queue (IDLE)" onclick="logPress('gemini · worker-queue (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
+  <rect x="18" y="10" width="108" height="8" rx="4" fill="#334155"/>
+  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">GEMINI</text>
+  <text x="128" y="38" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">IDLE</text>
+  <text x="72" y="72" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">worker</text><text x="72" y="97" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">queue</text>
+  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">11</text>
+  
+</svg></button>
+<button class="lcd-key" title="Empty slot #12" onclick="logPress('Empty slot #12')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#12</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #13" onclick="logPress('Empty slot #13')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#13</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #14" onclick="logPress('Empty slot #14')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#14</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #15" onclick="logPress('Empty slot #15')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#15</text>
+</svg></button></div>
+      </div>
+    </section>
   </div>
 <div class="style-panel" id="panel-crt" hidden>
     <section class="deck-card">
@@ -1679,6 +2161,109 @@
 </svg></button></div>
       </div>
     </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#FFB000" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[!] WAIT</text>
+  <text x="14" y="70" fill="#FFB000" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">streamdock</text><text x="14" y="94" fill="#FFB000" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">herdr</text>
+  <text x="14" y="130" fill="#FFB000" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; omp</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · api-gateway (DONE)" onclick="logPress('claude · api-gateway (DONE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#33FF99" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[✓] DONE</text>
+  <text x="14" y="70" fill="#33FF99" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">api</text><text x="14" y="94" fill="#33FF99" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">gateway</text>
+  <text x="14" y="130" fill="#33FF99" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; claude</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · web-app (RUN)" onclick="logPress('codex · web-app (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[~] RUN</text>
+  <text x="14" y="84" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">web-app</text>
+  <text x="14" y="130" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; codex</text>
+  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#FFE066" stroke-width="3"/>
+</svg></button>
+<button class="lcd-key" title="gemini · billing-svc (IDLE)" onclick="logPress('gemini · billing-svc (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[·] IDLE</text>
+  <text x="14" y="70" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">billing</text><text x="14" y="94" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">svc</text>
+  <text x="14" y="130" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; gemini</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · docs-site (ERR)" onclick="logPress('claude · docs-site (ERR)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#FF5555" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[X] ERR</text>
+  <text x="14" y="84" fill="#FF5555" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">docs-site</text>
+  <text x="14" y="130" fill="#FF5555" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; claude</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · search-index (RUN)" onclick="logPress('omp · search-index (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[~] RUN</text>
+  <text x="14" y="70" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">search</text><text x="14" y="94" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">index</text>
+  <text x="14" y="130" fill="#FFE066" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; omp</text>
+  
+</svg></button>
+<button class="lcd-key" title="aider · auth-worker (IDLE)" onclick="logPress('aider · auth-worker (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[·] IDLE</text>
+  <text x="14" y="70" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">auth</text><text x="14" y="94" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">worker</text>
+  <text x="14" y="130" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; aider</text>
+  
+</svg></button>
+<button class="lcd-key" title="codex · mobile-sdk (IDLE)" onclick="logPress('codex · mobile-sdk (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[·] IDLE</text>
+  <text x="14" y="84" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">mobile-sdk</text>
+  <text x="14" y="130" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; codex</text>
+  
+</svg></button>
+<button class="lcd-key" title="claude · infra-tf (IDLE)" onclick="logPress('claude · infra-tf (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[·] IDLE</text>
+  <text x="14" y="84" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">infra-tf</text>
+  <text x="14" y="130" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; claude</text>
+  
+</svg></button>
+<button class="lcd-key" title="omp · metrics-pipe (IDLE)" onclick="logPress('omp · metrics-pipe (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[·] IDLE</text>
+  <text x="14" y="70" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">metrics</text><text x="14" y="94" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">pipe</text>
+  <text x="14" y="130" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; omp</text>
+  
+</svg></button>
+<button class="lcd-key" title="gemini · worker-queue (IDLE)" onclick="logPress('gemini · worker-queue (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#07110C"/>
+  <text x="14" y="30" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">[·] IDLE</text>
+  <text x="14" y="70" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">worker</text><text x="14" y="94" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">queue</text>
+  <text x="14" y="130" fill="#3B6E52" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; gemini</text>
+  
+</svg></button>
+<button class="lcd-key" title="Empty slot #12" onclick="logPress('Empty slot #12')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#12</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #13" onclick="logPress('Empty slot #13')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#13</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #14" onclick="logPress('Empty slot #14')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#14</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #15" onclick="logPress('Empty slot #15')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#15</text>
+</svg></button></div>
+      </div>
+    </section>
   </div>
 <div class="style-panel" id="panel-neon" hidden>
     <section class="deck-card">
@@ -1836,6 +2421,98 @@
       <h2>Elgato Stream Deck MK.2 (15 keys · 72×72)</h2>
       <div class="chassis">
         <div class="lcd-grid cols-5" data-px="72"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FB923C" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">streamdock</text><text x="72" y="92" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">herdr</text>
+  <text x="72" y="124" text-anchor="middle" fill="#FB923C" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">WAIT · omp</text>
+</svg></button>
+<button class="lcd-key" title="claude · api-gateway (DONE)" onclick="logPress('claude · api-gateway (DONE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#2DD4BF" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">api</text><text x="72" y="92" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">gateway</text>
+  <text x="72" y="124" text-anchor="middle" fill="#2DD4BF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">DONE · claude</text>
+</svg></button>
+<button class="lcd-key" title="codex · web-app (RUN)" onclick="logPress('codex · web-app (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FACC15" stroke-width="6"/>
+  <text x="72" y="80" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">web-app</text>
+  <text x="72" y="124" text-anchor="middle" fill="#FACC15" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">RUN · codex</text>
+</svg></button>
+<button class="lcd-key" title="gemini · billing-svc (IDLE)" onclick="logPress('gemini · billing-svc (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">billing</text><text x="72" y="92" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">svc</text>
+  <text x="72" y="124" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">IDLE · gemini</text>
+</svg></button>
+<button class="lcd-key" title="claude · docs-site (ERR)" onclick="logPress('claude · docs-site (ERR)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#F87171" stroke-width="3"/>
+  <text x="72" y="80" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">docs-site</text>
+  <text x="72" y="124" text-anchor="middle" fill="#F87171" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">ERR · claude</text>
+</svg></button>
+<button class="lcd-key" title="omp · search-index (RUN)" onclick="logPress('omp · search-index (RUN)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FACC15" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">search</text><text x="72" y="92" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">index</text>
+  <text x="72" y="124" text-anchor="middle" fill="#FACC15" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">RUN · omp</text>
+</svg></button>
+<button class="lcd-key" title="aider · auth-worker (IDLE)" onclick="logPress('aider · auth-worker (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">auth</text><text x="72" y="92" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">worker</text>
+  <text x="72" y="124" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">IDLE · aider</text>
+</svg></button>
+<button class="lcd-key" title="codex · mobile-sdk (IDLE)" onclick="logPress('codex · mobile-sdk (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="72" y="80" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">mobile-sdk</text>
+  <text x="72" y="124" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">IDLE · codex</text>
+</svg></button>
+<button class="lcd-key" title="claude · infra-tf (IDLE)" onclick="logPress('claude · infra-tf (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="72" y="80" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">infra-tf</text>
+  <text x="72" y="124" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">IDLE · claude</text>
+</svg></button>
+<button class="lcd-key" title="omp · metrics-pipe (IDLE)" onclick="logPress('omp · metrics-pipe (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">metrics</text><text x="72" y="92" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">pipe</text>
+  <text x="72" y="124" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">IDLE · omp</text>
+</svg></button>
+<button class="lcd-key" title="gemini · worker-queue (IDLE)" onclick="logPress('gemini · worker-queue (IDLE)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#334155" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">worker</text><text x="72" y="92" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">queue</text>
+  <text x="72" y="124" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">IDLE · gemini</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #12" onclick="logPress('Empty slot #12')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#12</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #13" onclick="logPress('Empty slot #13')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#13</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #14" onclick="logPress('Empty slot #14')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#14</text>
+</svg></button>
+<button class="lcd-key" title="Empty slot #15" onclick="logPress('Empty slot #15')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0B101B"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#15</text>
+</svg></button></div>
+      </div>
+    </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112"><button class="lcd-key" title="omp · streamdock-herdr (WAIT)" onclick="logPress('omp · streamdock-herdr (WAIT)')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#000000"/>
   <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FB923C" stroke-width="3"/>
   <text x="72" y="66" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">streamdock</text><text x="72" y="92" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">herdr</text>

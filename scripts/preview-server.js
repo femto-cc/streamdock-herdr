@@ -75,6 +75,10 @@ const PAGE_HTML = `<!doctype html>
       gap: 24px;
       align-items: center;
     }
+    .chassis-alu {
+      background: linear-gradient(150deg, #4b5563, #2d333d 48%, #3f4754);
+      border-color: #64748b;
+    }
     .n3-left { display: flex; flex-direction: column; gap: 18px; }
     .n3-right {
       display: flex;
@@ -220,6 +224,13 @@ const PAGE_HTML = `<!doctype html>
         <div id="grid-elgato" class="lcd-grid cols-5" data-px="72"></div>
       </div>
     </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div id="grid-293v3" class="lcd-grid cols-5" data-px="112"></div>
+      </div>
+    </section>
   </main>
   <div id="log">Ready. Click any occupied key to focus that agent in Herdr.</div>
 
@@ -318,6 +329,7 @@ const PAGE_HTML = `<!doctype html>
         syncGrid(document.getElementById('grid-n3'), data.n3);
         syncGrid(document.getElementById('grid-293s'), data.s293);
         syncGrid(document.getElementById('grid-elgato'), data.s293);
+        syncGrid(document.getElementById('grid-293v3'), data.s293);
       } catch (err) {
         document.getElementById('meta').innerHTML = '<span class="pill off">SERVER ERROR</span>';
       }

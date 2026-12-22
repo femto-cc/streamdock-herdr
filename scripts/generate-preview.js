@@ -188,6 +188,13 @@ const stylePanels = VALID_STYLES.map((style) => {
         <div class="lcd-grid cols-5" data-px="72">${renderKeys(MOCK_AGENTS_15, 15, style)}</div>
       </div>
     </section>
+
+    <section class="deck-card">
+      <h2>StreamDock 293V3 (15 keys · 112×112)</h2>
+      <div class="chassis chassis-alu">
+        <div class="lcd-grid cols-5" data-px="112">${renderKeys(MOCK_AGENTS_15, 15, style)}</div>
+      </div>
+    </section>
   </div>`;
 }).join('\n');
 
@@ -250,6 +257,10 @@ const html = `<!doctype html>
       display: inline-flex;
       gap: 24px;
       align-items: center;
+    }
+    .chassis-alu {
+      background: linear-gradient(150deg, #4b5563, #2d333d 48%, #3f4754);
+      border-color: #64748b;
     }
     .n3-left { display: flex; flex-direction: column; gap: 18px; }
     .n3-right {
