@@ -38,5 +38,11 @@ describe('site/render.esm.js sync', () => {
     expect(siteRender.renderSummarySvg(counts, false)).toBe(
       pluginRender.renderSummarySvg(counts, false),
     );
+
+    const wtConfig = { kind: 'worktree', base: '' };
+    const wtState = { ready: true, workspaceLabel: 'streamdock-herdr', feedback: '' };
+    expect(siteRender.renderWorkflowSvg(wtConfig, wtState, false, 'herdr')).toBe(
+      pluginRender.renderWorkflowSvg(wtConfig, wtState, false, 'herdr'),
+    );
   });
 });
