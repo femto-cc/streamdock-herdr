@@ -124,6 +124,7 @@ function createPluginController({
   const actionsByContext = new Map();
   const settingsByContext = new Map();
   const feedbackByContext = new Map();
+  const inFlightByContext = new Set();
   const overflowStateByContext = new Map();
   const lastRenderKey = new Map();
   let lastAgents = null;
@@ -406,35 +407,49 @@ function createPluginController({
       }
 
       if (action === ACTION_SPLIT) {
+        if (inFlightByContext.has(context)) return;
         if (!lastFocus?.paneId) {
           triggerFeedback(context, 'err');
           return;
         }
         const config = normalizeSplitSettings(settingsByContext.get(context));
-        const result = await splitPane({
-          paneId: lastFocus.paneId,
-          direction: config.direction,
-          cwd: lastFocus.cwd || '',
-          focus: config.focus,
-          command: config.command,
-        });
+        inFlightByContext.add(context);
+        let result;
+        try {
+          result = await splitPane({
+            paneId: lastFocus.paneId,
+            direction: config.direction,
+            cwd: lastFocus.cwd || '',
+            focus: config.focus,
+            command: config.command,
+          });
+        } finally {
+          inFlightByContext.delete(context);
+        }
         triggerFeedback(context, result?.ok ? 'ok' : 'err');
         if (result?.ok) await refresh();
         return;
       }
 
       if (action === ACTION_WORKTREE) {
+        if (inFlightByContext.has(context)) return;
         if (!lastFocus?.workspaceId && !lastFocus?.cwd) {
           triggerFeedback(context, 'err');
           return;
         }
         const config = normalizeWorktreeSettings(settingsByContext.get(context));
-        const result = await createWorktree({
-          workspaceId: lastFocus.workspaceId || '',
-          cwd: lastFocus.cwd || '',
-          base: config.base,
-          focus: config.focus,
-        });
+        inFlightByContext.add(context);
+        let result;
+        try {
+          result = await createWorktree({
+            workspaceId: lastFocus.workspaceId || '',
+            cwd: lastFocus.cwd || '',
+            base: config.base,
+            focus: config.focus,
+          });
+        } finally {
+          inFlightByContext.delete(context);
+        }
         triggerFeedback(context, result?.ok ? 'ok' : 'err');
         if (result?.ok) await refresh();
         return;

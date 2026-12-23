@@ -300,6 +300,12 @@ test('splitPane returns ok:false when pane run fails or split yields no pane_id'
     missingIdExec,
   );
   expect(missingRes.ok).toBe(false);
+
+  const missingPlainRes = await splitPane(
+    { paneId: 'w2:p1', direction: 'right', command: '' },
+    missingIdExec,
+  );
+  expect(missingPlainRes.ok).toBe(false);
 });
 
 test('createWorktree calls herdr worktree create with workspace, base, focus, and error handling', async () => {

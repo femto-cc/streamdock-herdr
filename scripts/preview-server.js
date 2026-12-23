@@ -248,7 +248,7 @@ const PAGE_HTML = `<!doctype html>
         <div id="grid-special" class="lcd-grid cols-3" data-px="112"></div>
       </div>
     </section>
-    <section class="device">
+    <section class="deck-card">
       <h2>Workflow Tiles (Split Right · Split Down · Hunk Diff · New Worktree)</h2>
       <div class="chassis">
         <div id="grid-workflow" class="lcd-grid cols-4" data-px="112"></div>
