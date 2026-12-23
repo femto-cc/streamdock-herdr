@@ -741,16 +741,22 @@ function triggerPaneFlash(paneId) {
 }
 
 function stepSimulation() {
+  const sorted = getSortedFleet();
+  const visible = sorted.slice(0, VISIBLE_SLOTS);
+  const waitCount = state.fleet.filter((a) => a.status === 'WAIT').length;
+
+  // Prefer mutating a visible slot key so transitions and 2x flashes play on the 3D hero deck
+  const pool = Math.random() < 0.75 && visible.length > 0 ? visible : state.fleet;
+  const agent = pool[Math.floor(Math.random() * pool.length)];
+
   const transitions = {
-    RUN: ['WAIT', 'DONE', 'RUN'],
-    WAIT: ['RUN', 'DONE'],
-    DONE: ['IDLE', 'RUN'],
+    RUN: waitCount >= 2 ? ['DONE'] : ['DONE', 'WAIT'],
+    WAIT: ['DONE', 'RUN'],
+    DONE: ['RUN'],
     IDLE: ['RUN'],
-    ERR: ['RUN', 'WAIT'],
+    ERR: ['RUN', 'DONE'],
   };
 
-  const idx = Math.floor(Math.random() * state.fleet.length);
-  const agent = state.fleet[idx];
   const nextOptions = transitions[agent.status] || ['RUN'];
   const nextStatus = nextOptions[Math.floor(Math.random() * nextOptions.length)];
   if (nextStatus !== agent.status) {
