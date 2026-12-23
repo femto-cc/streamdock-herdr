@@ -1,4 +1,21 @@
 const { execFile } = require('node:child_process');
+const {
+  fetchAppSnapshot,
+  focusAppAgent,
+  splitAppPane,
+  closeAppPane,
+  createAppWorktree,
+} = require('./herdr-app');
+
+const VALID_BACKENDS = ['auto', 'app', 'cli'];
+const DEFAULT_BACKEND = 'auto';
+
+function normalizeBackend(backend) {
+  const b = String(backend || '')
+    .trim()
+    .toLowerCase();
+  return VALID_BACKENDS.includes(b) ? b : DEFAULT_BACKEND;
+}
 const { promisify } = require('node:util');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -221,7 +238,45 @@ async function createWorktree(
   }
 }
 
+async function fetchSnapshotForBackend(backend = DEFAULT_BACKEND, timeoutMs) {
+  const pref = normalizeBackend(backend);
+  if (pref === 'app') {
+    return fetchAppSnapshot(timeoutMs);
+  }
+  if (pref === 'cli') {
+    const cli = await fetchSnapshot(timeoutMs);
+    return cli ? { ...cli, backend: 'cli' } : null;
+  }
+  const app = await fetchAppSnapshot(timeoutMs);
+  if (app) return app;
+  const cli = await fetchSnapshot(timeoutMs);
+  return cli ? { ...cli, backend: 'cli' } : null;
+}
+
+function focusAgentForBackend(backend, paneId, terminalId = '', timeoutMs) {
+  if (backend === 'app') return focusAppAgent(paneId, terminalId, timeoutMs);
+  return focusAgent(paneId, timeoutMs);
+}
+
+function splitPaneForBackend(backend, opts, timeoutMs) {
+  if (backend === 'app') return splitAppPane(opts, timeoutMs);
+  return splitPane(opts, timeoutMs);
+}
+
+function closePaneForBackend(backend, paneId, timeoutMs) {
+  if (backend === 'app') return closeAppPane(paneId, timeoutMs);
+  return closePane(paneId, timeoutMs);
+}
+
+function createWorktreeForBackend(backend, opts, timeoutMs) {
+  if (backend === 'app') return createAppWorktree(opts, timeoutMs);
+  return createWorktree(opts, timeoutMs);
+}
+
 module.exports = {
+  VALID_BACKENDS,
+  DEFAULT_BACKEND,
+  normalizeBackend,
   normalizeStatus,
   parseSnapshot,
   parseSnapshotState,
@@ -232,5 +287,10 @@ module.exports = {
   splitPane,
   closePane,
   createWorktree,
+  fetchSnapshotForBackend,
+  focusAgentForBackend,
+  splitPaneForBackend,
+  closePaneForBackend,
+  createWorktreeForBackend,
   resolveHerdrBin,
 };
