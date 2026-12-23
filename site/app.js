@@ -223,7 +223,6 @@ function getFleetCounts(fleet) {
 function buildDeckModel() {
   const sorted = getSortedFleet();
   const slotAgents = sorted.slice(0, VISIBLE_SLOTS);
-  const overflowAgents = sorted.slice(VISIBLE_SLOTS);
   const urgent = sorted.filter((a) => a.status === 'WAIT' || a.status === 'ERR');
   const counts = getFleetCounts(sorted);
 
@@ -262,24 +261,27 @@ function buildDeckModel() {
     urgentCount: urgent.length,
   });
 
-  // Key 5: Overflow Cycler
-  const overflowIdx = overflowAgents.length > 0 ? state.overflowCursor % overflowAgents.length : 0;
-  const overflowAgent = overflowAgents[overflowIdx] || null;
-  const overflowBadge =
-    overflowAgents.length > 0 ? `${overflowIdx + 1}/${overflowAgents.length}` : '';
+  // Key 5: Hunk Diff (Split Right + hunk diff --watch --wrap)
+  const focusedAgent = sorted.find((a) => a.focused) || slotAgents[0] || null;
   svgs.push(
-    renderTileSvg(overflowAgent, 5, false, state.theme, {
-      mode: 'overflow',
-      badge: overflowBadge,
-      flash: Boolean(overflowAgent && flashPhaseByPane.get(overflowAgent.paneId)),
-    }),
+    renderWorkflowSvg(
+      {
+        kind: 'split',
+        direction: 'right',
+        command: 'hunk diff --watch --wrap',
+        ready: true,
+        hasOpenPane: hunkState.open,
+        feedback: hunkState.feedback,
+      },
+      false,
+      state.theme,
+    ),
   );
   descriptors.push({
-    kind: 'overflow',
+    kind: 'hunk',
     keyNum: 5,
-    agent: overflowAgent,
-    overflowCount: overflowAgents.length,
-    overflowIdx,
+    agent: focusedAgent,
+    open: hunkState.open,
   });
 
   // Key 6: Fleet Summary
@@ -306,16 +308,14 @@ function updateReadout(descriptor) {
   if (!cmdEl || !metaEl || !descriptor) return;
 
   const keyLabel = `Key ${String(descriptor.keyNum).padStart(2, '0')}`;
-  if (descriptor.kind === 'overflow') {
-    if (descriptor.cycled && descriptor.agent) {
-      cmdEl.textContent = `# overflow -> ${descriptor.overflowIdx + 1}/${descriptor.overflowCount} (${descriptor.agent.project})`;
-      metaEl.textContent = `${keyLabel} · OVERFLOW CYCLE · ${descriptor.agent.status}`;
-    } else if (descriptor.agent) {
-      cmdEl.textContent = `herdr agent focus ${descriptor.agent.paneId}`;
-      metaEl.textContent = `${keyLabel} · OVERFLOW ${descriptor.overflowIdx + 1}/${descriptor.overflowCount} · ${descriptor.agent.project}`;
+  if (descriptor.kind === 'hunk') {
+    const targetPane = descriptor.agent?.paneId || 'p1';
+    if (descriptor.closed) {
+      cmdEl.textContent = 'herdr pane close p16';
+      metaEl.textContent = `${keyLabel} · HUNK DIFF · closed split pane`;
     } else {
-      cmdEl.textContent = '# overflow empty';
-      metaEl.textContent = `${keyLabel} · +0 overflow`;
+      cmdEl.textContent = `herdr pane split ${targetPane} --direction right && herdr pane run p16 hunk diff --watch --wrap`;
+      metaEl.textContent = `${keyLabel} · HUNK DIFF · split right (hold to close)`;
     }
     return;
   }
@@ -384,7 +384,7 @@ function renderFallbackGrid(svgs) {
 }
 
 const kbdButtons = [];
-let lastOverflowClickAt = 0;
+const hunkState = { open: false, feedback: null, timer: 0 };
 
 function syncKeyboardControls() {
   const wrap = document.getElementById('deck-kbd-controls');
@@ -428,18 +428,18 @@ function handleKeyPress(index, meta = {}) {
   const desc = lastModel.descriptors[index];
   if (!desc) return;
 
-  if (desc.kind === 'overflow' && desc.overflowCount > 0) {
-    const now = performance.now();
-    const isDoubleClick = now - lastOverflowClickAt < 340;
-    lastOverflowClickAt = now;
-
-    if (meta.longPress || isDoubleClick) {
-      state.overflowCursor = (state.overflowCursor + 1) % desc.overflowCount;
+  if (desc.kind === 'hunk') {
+    const closing = Boolean(meta.longPress && hunkState.open);
+    hunkState.open = !closing;
+    hunkState.feedback = 'ok';
+    clearTimeout(hunkState.timer);
+    hunkState.timer = setTimeout(() => {
+      hunkState.feedback = null;
       syncDeck();
-      const nextDesc = lastModel.descriptors[index];
-      updateReadout({ ...nextDesc, cycled: true });
-      return;
-    }
+    }, 900);
+    updateReadout({ ...desc, closed: closing });
+    syncDeck();
+    return;
   }
 
   if (desc.agent) {
