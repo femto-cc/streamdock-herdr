@@ -347,8 +347,9 @@ function renderMinimal(agent) {
 function renderPop(agent) {
   const meta = getStatusMeta(agent.status);
   const isSolid = agent.status === 'WAIT' || agent.status === 'DONE' || agent.status === 'ERR';
-  const bg = isSolid ? meta.color : '#18181B';
-  const fg = isSolid ? meta.popFg : '#FEF08A';
+  const isIdle = agent.status === 'IDLE';
+  const bg = isSolid ? meta.color : isIdle ? '#334155' : '#18181B';
+  const fg = isSolid ? meta.popFg : isIdle ? '#CBD5E1' : '#FEF08A';
   const lines = wrapProjectName(agent.project, 10);
   const fs = fitFontSize(lines, 25, 8, 19);
   const y0 = lines.length === 1 ? 106 : 90;
