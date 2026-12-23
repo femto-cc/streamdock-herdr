@@ -116,6 +116,7 @@ function createPluginController({
   doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
   feedbackMs = DEFAULT_FEEDBACK_MS,
   flashStepMs = DEFAULT_FLASH_STEP_MS,
+  marqueeStepMs = 260,
 }) {
   const loadSnapshot =
     fetchSnapshot ||
@@ -141,6 +142,22 @@ function createPluginController({
   let lastFocus = null;
   let offline = false;
   let tileStyle = DEFAULT_STYLE;
+  let marqueeTick = 0;
+  let marqueeTimer = null;
+
+  function syncMarqueeTimer() {
+    const shouldRun = tileStyle === 'jumbo' && actionsByContext.size > 0;
+    if (shouldRun && !marqueeTimer) {
+      marqueeTimer = setInterval(() => {
+        marqueeTick += 1;
+        renderAll();
+      }, marqueeStepMs);
+    } else if (!shouldRun && marqueeTimer) {
+      clearInterval(marqueeTimer);
+      marqueeTimer = null;
+      marqueeTick = 0;
+    }
+  }
 
   function clearPaneFlash(paneId) {
     const entry = flashStateByPaneId.get(paneId);
@@ -333,6 +350,7 @@ function createPluginController({
         badge: waiting.length > 0 ? `1/${waiting.length}` : '',
         alert: waiting.length > 1,
         flash: !offline && isPaneFlashing(agent?.paneId),
+        marqueeTick,
       };
       const key = renderKey(agent, 0, offline, tileStyle, options);
       sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
@@ -348,6 +366,7 @@ function createPluginController({
         badge: total > 0 ? `${index + 1}/${total}` : '',
         alert: hasHiddenAlert,
         flash: !offline && isPaneFlashing(agent?.paneId),
+        marqueeTick,
       };
       const key = renderKey(agent, 0, offline, tileStyle, options);
       sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
@@ -381,6 +400,7 @@ function createPluginController({
         ready: !offline && Boolean(lastFocus?.workspaceId || lastFocus?.cwd),
         workspaceLabel: offline ? '' : lastFocus?.workspaceLabel || '',
         feedback,
+        marqueeTick,
       };
       const key = renderWorkflowKey(config, state, offline, tileStyle);
       sendImageIfChanged(context, key, renderWorkflowDataUri(config, state, offline, tileStyle));
@@ -390,7 +410,13 @@ function createPluginController({
     const slot = slots.getSlot(context);
     if (!slot) return;
     const agent = offline ? null : slots.resolveAgent(context, lastAgents);
-    const slotOptions = !offline && isPaneFlashing(agent?.paneId) ? { flash: true } : null;
+    const slotOptions =
+      (!offline && isPaneFlashing(agent?.paneId)) || tileStyle === 'jumbo'
+        ? {
+            flash: !offline && isPaneFlashing(agent?.paneId),
+            marqueeTick,
+          }
+        : null;
     const key = renderKey(agent, slot, offline, tileStyle, slotOptions);
     sendImageIfChanged(
       context,
@@ -477,6 +503,7 @@ function createPluginController({
         settingsByContext.set(context, payload?.settings || {});
       }
       lastRenderKey.delete(context);
+      syncMarqueeTimer();
       if (lastAgents !== null) {
         renderContext(context);
         if (action === ACTION_SLOT) renderOverflowContexts();
@@ -500,6 +527,8 @@ function createPluginController({
       const nextStyle = normalizeStyle(payload?.settings?.style);
       if (nextStyle !== tileStyle) {
         tileStyle = nextStyle;
+        marqueeTick = 0;
+        syncMarqueeTimer();
         if (lastAgents !== null) renderAll();
       }
     } else if (event === 'willDisappear') {
@@ -516,6 +545,7 @@ function createPluginController({
         overflowStateByContext.delete(context);
       }
       lastRenderKey.delete(context);
+      syncMarqueeTimer();
       if (action === ACTION_SLOT && lastAgents !== null) {
         renderOverflowContexts();
       }
