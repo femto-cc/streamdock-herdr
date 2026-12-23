@@ -589,7 +589,7 @@ test('workflow tiles ignore duplicate presses while an operation is still in fli
   expect(calls).toBe(1);
 });
 
-test('double pressing Split Pane closes the pane it opened, and prunes tracked pane once gone', async () => {
+test('long pressing Split Pane closes the pane it opened, short tap splits, and refresh prunes closed panes', async () => {
   vi.useFakeTimers();
   try {
     const sent = [];
@@ -622,7 +622,7 @@ test('double pressing Split Pane closes the pane it opened, and prunes tracked p
         livePaneIds = livePaneIds.filter((id) => id !== paneId);
         return { ok: true };
       },
-      doublePressMs: 300,
+      longPressMs: 450,
       feedbackMs: 500,
     });
 
@@ -634,27 +634,46 @@ test('double pressing Split Pane closes the pane it opened, and prunes tracked p
     });
     await controller.refresh();
 
-    // First single press splits immediately (no tracked pane yet) -> opens w2:p9
+    // First tap splits immediately (no tracked pane yet) -> opens w2:p9
     await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    await controller.handleMessage({ event: 'keyUp', context: 'ctx-split', payload: {} });
     expect(splitCalls).toHaveLength(1);
     expect(closeCalls).toEqual([]);
 
-    // Double press within 300ms closes w2:p9 without triggering another split
+    // After feedback clears, open-pane indicator dot is rendered on the tile
+    await vi.advanceTimersByTimeAsync(500);
+    let lastSvg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
+    );
+    expect(lastSvg).toContain('cx="126" cy="18"');
+
+    // Long press (>= 450ms) closes w2:p9 without triggering another split
     await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
-    await vi.advanceTimersByTimeAsync(150);
-    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    await vi.advanceTimersByTimeAsync(450);
+    await controller.handleMessage({ event: 'keyUp', context: 'ctx-split', payload: {} });
     expect(closeCalls).toEqual(['w2:p9']);
     expect(splitCalls).toHaveLength(1);
 
-    // After closing, next single press splits immediately again -> opens w2:p10
+    // Next tap splits immediately -> opens w2:p10
     await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    await controller.handleMessage({ event: 'keyUp', context: 'ctx-split', payload: {} });
     expect(splitCalls).toHaveLength(2);
 
-    // If user closes w2:p10 manually in Herdr, refresh prunes it so next press splits immediately
-    livePaneIds = ['w2:p1'];
-    await controller.refresh();
+    // Short tap (< 450ms) while w2:p10 is open still splits on keyUp -> opens w2:p11
     await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    await vi.advanceTimersByTimeAsync(150);
+    await controller.handleMessage({ event: 'keyUp', context: 'ctx-split', payload: {} });
     expect(splitCalls).toHaveLength(3);
+    expect(closeCalls).toEqual(['w2:p9']);
+
+    // Manual close in Herdr prunes tracked pane on refresh and clears the dot
+    livePaneIds = ['w2:p1'];
+    await vi.advanceTimersByTimeAsync(500);
+    await controller.refresh();
+    lastSvg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
+    );
+    expect(lastSvg).not.toContain('cx="126" cy="18"');
   } finally {
     vi.useRealTimers();
   }

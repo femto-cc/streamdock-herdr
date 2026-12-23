@@ -150,6 +150,18 @@ test('renders split and worktree workflow tiles across all six styles with disti
   const hunkSvg = renderWorkflowSvg(hunkConfig, readyState, false, 'herdr');
   expect(hunkSvg).toMatch(/^<svg[^>]*viewBox="0 0 144 144"/);
   expect(hunkSvg).toContain('HUNK');
+  expect(hunkSvg).not.toContain('cx="126" cy="18"');
+
+  const hunkOpenSvg = renderWorkflowSvg(
+    hunkConfig,
+    { ...readyState, hasOpenedPane: true },
+    false,
+    'herdr',
+  );
+  expect(hunkOpenSvg).toContain('cx="126" cy="18"');
+  expect(renderWorkflowKey(hunkConfig, readyState, false, 'herdr')).not.toBe(
+    renderWorkflowKey(hunkConfig, { ...readyState, hasOpenedPane: true }, false, 'herdr'),
+  );
 
   const quotedPathSvg = renderWorkflowSvg(
     {

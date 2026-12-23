@@ -128,7 +128,7 @@ function createPluginController({
   const feedbackByContext = new Map();
   const inFlightByContext = new Set();
   const openedPaneByContext = new Map();
-  const pendingSplitTimerByContext = new Map();
+  const splitPressByContext = new Map();
   const overflowStateByContext = new Map();
   const lastRenderKey = new Map();
   let lastAgents = null;
@@ -141,9 +141,9 @@ function createPluginController({
     feedbackByContext.delete(context);
   }
 
-  function clearPendingSplitTimer(context) {
-    clearTimeout(pendingSplitTimerByContext.get(context));
-    pendingSplitTimerByContext.delete(context);
+  function clearSplitPress(context) {
+    clearTimeout(splitPressByContext.get(context)?.longPressTimer);
+    splitPressByContext.delete(context);
   }
 
   async function executeSplit(context) {
@@ -321,6 +321,7 @@ function createPluginController({
       const feedback = feedbackByContext.get(context)?.status || '';
       const state = {
         ready: !offline && Boolean(lastFocus?.paneId),
+        hasOpenedPane: !offline && openedPaneByContext.has(context),
         feedback,
       };
       const key = renderWorkflowKey(config, state, offline, tileStyle);
@@ -438,7 +439,7 @@ function createPluginController({
       actionsByContext.delete(context);
       settingsByContext.delete(context);
       clearFeedbackTimer(context);
-      clearPendingSplitTimer(context);
+      clearSplitPress(context);
       openedPaneByContext.delete(context);
       slots.unregister(context);
       const overflowState = overflowStateByContext.get(context);
@@ -471,16 +472,14 @@ function createPluginController({
         if (inFlightByContext.has(context)) return;
         const openedPaneId = openedPaneByContext.get(context);
         if (openedPaneId) {
-          if (pendingSplitTimerByContext.has(context)) {
-            clearPendingSplitTimer(context);
-            await executeCloseOpenedPane(context, openedPaneId);
-            return;
-          }
-          const timer = setTimeout(() => {
-            pendingSplitTimerByContext.delete(context);
-            executeSplit(context).catch(() => {});
-          }, doublePressMs);
-          pendingSplitTimerByContext.set(context, timer);
+          clearSplitPress(context);
+          const pressState = { longPressFired: false, longPressTimer: null };
+          pressState.longPressTimer = setTimeout(() => {
+            pressState.longPressTimer = null;
+            pressState.longPressFired = true;
+            executeCloseOpenedPane(context, openedPaneId).catch(() => {});
+          }, longPressMs);
+          splitPressByContext.set(context, pressState);
           return;
         }
         await executeSplit(context);
@@ -538,6 +537,15 @@ function createPluginController({
       }
     } else if (event === 'keyUp') {
       const action = actionsByContext.get(context) || resolveAction(msg.action);
+      if (action === ACTION_SPLIT) {
+        const pressState = splitPressByContext.get(context);
+        if (!pressState) return;
+        clearTimeout(pressState.longPressTimer);
+        splitPressByContext.delete(context);
+        if (pressState.longPressFired) return;
+        await executeSplit(context);
+        return;
+      }
       if (action !== ACTION_OVERFLOW) return;
       const state = overflowStateByContext.get(context);
       if (!state) return;

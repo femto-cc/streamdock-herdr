@@ -548,7 +548,7 @@ function renderTileShowcase() {
       title: 'Herdr Split Pane',
       uuid: 'cc.femto.streamdock.herdr.split',
       body: 'Splits the focused Herdr pane right or down while preserving its working directory. Includes a built-in Hunk Diff preset (hunk diff --watch --wrap) or any custom command in the key inspector.',
-      press: 'Single press: split + optional run · Double press: close opened pane',
+      press: 'Tap: split + optional run · Long press: close opened pane',
       previews: [splitHunk, splitDown],
     },
     {
