@@ -232,7 +232,11 @@ function buildDeckModel() {
 
   for (let i = 0; i < VISIBLE_SLOTS; i += 1) {
     const agent = slotAgents[i] || null;
-    svgs.push(renderTileSvg(agent, i + 1, false, state.theme));
+    svgs.push(
+      renderTileSvg(agent, i + 1, false, state.theme, {
+        flash: Boolean(agent && flashPhaseByPane.get(agent.paneId)),
+      }),
+    );
     descriptors.push({
       kind: 'slot',
       keyNum: i + 1,
@@ -248,6 +252,7 @@ function buildDeckModel() {
       mode: 'triage',
       badge: triageBadge,
       alert: urgent.length > 0,
+      flash: Boolean(topUrgent && flashPhaseByPane.get(topUrgent.paneId)),
     }),
   );
   descriptors.push({
@@ -266,6 +271,7 @@ function buildDeckModel() {
     renderTileSvg(overflowAgent, 5, false, state.theme, {
       mode: 'overflow',
       badge: overflowBadge,
+      flash: Boolean(overflowAgent && flashPhaseByPane.get(overflowAgent.paneId)),
     }),
   );
   descriptors.push({
@@ -277,7 +283,7 @@ function buildDeckModel() {
   });
 
   // Key 6: Fleet Summary
-  svgs.push(renderSummarySvg(counts, false));
+  svgs.push(renderSummarySvg(counts, false, state.theme));
   descriptors.push({
     kind: 'summary',
     keyNum: 6,
@@ -706,6 +712,34 @@ function setupCopyButton() {
   });
 }
 
+const FLASH_STATUSES = new Set(['WAIT', 'DONE', 'ERR']);
+const FLASH_STEP_MS = 160;
+const flashPhaseByPane = new Map();
+const flashTimersByPane = new Map();
+
+function triggerPaneFlash(paneId) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const prev = flashTimersByPane.get(paneId) || [];
+  for (const t of prev) clearTimeout(t);
+  flashPhaseByPane.set(paneId, true);
+  const timers = [
+    setTimeout(() => {
+      flashPhaseByPane.set(paneId, false);
+      syncDeck();
+    }, FLASH_STEP_MS),
+    setTimeout(() => {
+      flashPhaseByPane.set(paneId, true);
+      syncDeck();
+    }, FLASH_STEP_MS * 2),
+    setTimeout(() => {
+      flashPhaseByPane.delete(paneId);
+      flashTimersByPane.delete(paneId);
+      syncDeck();
+    }, FLASH_STEP_MS * 3),
+  ];
+  flashTimersByPane.set(paneId, timers);
+}
+
 function stepSimulation() {
   const transitions = {
     RUN: ['WAIT', 'DONE', 'RUN'],
@@ -723,6 +757,9 @@ function stepSimulation() {
     state.seqCounter += 1;
     agent.status = nextStatus;
     agent.seq = state.seqCounter;
+    if (FLASH_STATUSES.has(nextStatus)) {
+      triggerPaneFlash(agent.paneId);
+    }
     syncDeck();
   }
 }
