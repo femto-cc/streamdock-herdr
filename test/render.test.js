@@ -70,7 +70,7 @@ test('renders distinct empty and offline tiles and valid base64 data URI', () =>
   expect(decoded).toBe(renderTileSvg(null, 3, true));
 });
 
-test('supports all seven tile styles with distinct SVG outputs and renderKeys', () => {
+test('supports all eight tile styles with distinct SVG outputs and renderKeys', () => {
   const agent = {
     paneId: 'w1:p1',
     agent: 'omp',
@@ -79,7 +79,7 @@ test('supports all seven tile styles with distinct SVG outputs and renderKeys', 
     project: 'api-gateway',
     title: '',
   };
-  const styles = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon'];
+  const styles = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon', 'jumbo'];
   const svgs = new Set(styles.map((s) => renderTileSvg(agent, 1, false, s)));
   const keys = new Set(styles.map((s) => renderKey(agent, 1, false, s)));
   expect(svgs.size).toBe(styles.length);
@@ -124,7 +124,7 @@ test('renders fleet summary SVG and distinct keys', () => {
 });
 
 test('renders split and worktree workflow tiles across all seven styles with distinct outputs and keys', () => {
-  const styles = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon'];
+  const styles = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon', 'jumbo'];
   const splitConfig = {
     kind: 'split',
     direction: 'right',
@@ -221,6 +221,30 @@ test('workflow tile handles offline, not-ready, feedback states, escaping, and d
     'utf8',
   );
   expect(decoded).toBe(okSvg);
+});
+
+test('jumbo style uses high-contrast white on black and scrolls long project names by tick', () => {
+  const longAgent = {
+    paneId: 'w1:p1',
+    agent: 'omp',
+    status: 'WAIT',
+    focused: false,
+    project: 'streamdock-herdr',
+  };
+  const shortAgent = { ...longAgent, project: 'herdr' };
+  const svg0 = renderTileSvg(longAgent, 1, false, 'jumbo', { marqueeTick: 0 });
+  const svg4 = renderTileSvg(longAgent, 1, false, 'jumbo', { marqueeTick: 4 });
+  expect(svg0).toContain('fill="#000000"');
+  expect(svg0).toContain('fill="#FFFFFF"');
+  expect(svg0).toContain('clip-path="url(#jc)"');
+  expect(svg4).not.toBe(svg0);
+  expect(renderKey(longAgent, 1, false, 'jumbo', { marqueeTick: 0 })).not.toBe(
+    renderKey(longAgent, 1, false, 'jumbo', { marqueeTick: 4 }),
+  );
+  // Short names stay static and centered (no marquee churn)
+  expect(renderKey(shortAgent, 1, false, 'jumbo', { marqueeTick: 0 })).toBe(
+    renderKey(shortAgent, 1, false, 'jumbo', { marqueeTick: 4 }),
+  );
 });
 
 test('pop style renders IDLE with a distinct slate gray palette from RUN', () => {

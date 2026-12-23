@@ -1,7 +1,7 @@
 const FONT_MONO = 'Menlo';
 const FONT_SANS = 'Helvetica Neue';
 
-const VALID_STYLES = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon'];
+const VALID_STYLES = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon', 'jumbo'];
 const DEFAULT_STYLE = 'herdr';
 
 function normalizeStyle(style) {
@@ -168,6 +168,40 @@ function renderWorktreeIcon(color, x, y, scale = 1.5) {
   </g>`;
 }
 
+function computeMarqueeOffset(text, tick = 0, charWidth = 21, boxWidth = 124) {
+  const clean = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const totalWidth = clean.length * charWidth;
+  const overflow = totalWidth - boxWidth;
+  if (overflow <= 0) return null;
+  const stepPx = 14;
+  const startHold = 3;
+  const endHold = 2;
+  const moveSteps = Math.ceil((overflow + 8) / stepPx);
+  const cycle = startHold + moveSteps + endHold;
+  const phase = (((Number(tick) || 0) % cycle) + cycle) % cycle;
+  if (phase < startHold) return 0;
+  if (phase < startHold + moveSteps) {
+    return Math.min(overflow + 8, (phase - startHold + 1) * stepPx);
+  }
+  return overflow + 8;
+}
+
+function renderJumboText(text, y, tick = 0, color = '#FFFFFF', fontSize = 36) {
+  const clean = String(text || 'agent')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const offset = computeMarqueeOffset(clean, tick, Math.round(fontSize * 0.58), 124);
+  if (offset === null) {
+    return `<text x="72" y="${y}" text-anchor="middle" fill="${color}" font-family="${FONT_SANS}" font-size="${fontSize}" font-weight="900">${escapeXml(clean)}</text>`;
+  }
+  return `<defs><clipPath id="jc"><rect x="10" y="${y - fontSize - 4}" width="124" height="${fontSize + 18}"/></clipPath></defs>
+  <g clip-path="url(#jc)">
+    <text x="${12 - offset}" y="${y}" fill="${color}" font-family="${FONT_SANS}" font-size="${fontSize}" font-weight="900">${escapeXml(clean)}</text>
+  </g>`;
+}
+
 function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
   const st = normalizeStyle(style);
   const mode = options?.mode || 'slot';
@@ -176,6 +210,8 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
   const flash = options?.flash ? '1' : '0';
   if (offline) return `offline:${st}:${mode}:${slot}`;
   if (!agent) return `empty:${st}:${mode}:${slot}:${badge}`;
+  const mq =
+    st === 'jumbo' ? (computeMarqueeOffset(agent.project, options?.marqueeTick || 0) ?? '') : '';
   return [
     st,
     mode,
@@ -183,6 +219,7 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
     badge,
     alert,
     flash,
+    mq,
     agent.paneId,
     agent.agent,
     agent.status,
@@ -433,6 +470,24 @@ function renderNeon(agent) {
 </svg>`;
 }
 
+// H. JUMBO — High-contrast white on pure black OLED with oversized scrolling marquee name
+function renderJumbo(agent, options = null) {
+  const meta = getStatusMeta(agent.status);
+  const focus = agent.focused
+    ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="6"/>'
+    : '';
+  const nameEl = renderJumboText(agent.project, 114, options?.marqueeTick || 0, '#FFFFFF', 36);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="10" y="10" width="124" height="8" rx="4" fill="${meta.color}"/>
+  ${renderHerdrDot(agent.status, meta.color, 26, 46, 10)}
+  <text x="44" y="55" fill="${meta.color}" font-family="${FONT_SANS}" font-size="26" font-weight="900">${escapeXml(agent.status)}</text>
+  ${nameEl}
+  ${focus}
+</svg>`;
+}
+
 function renderBadgeOverlay(badge, alert) {
   if (!badge) return '';
   const text = String(badge);
@@ -459,6 +514,7 @@ function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE, opti
   else if (st === 'pop') svg = renderPop(agent);
   else if (st === 'crt') svg = renderCrt(agent);
   else if (st === 'neon') svg = renderNeon(agent);
+  else if (st === 'jumbo') svg = renderJumbo(agent, options);
   else svg = renderHerdr(agent);
 
   const overlay = renderBadgeOverlay(options?.badge, options?.alert);
@@ -610,6 +666,25 @@ function renderSummarySvg(counts, offline = false, style = DEFAULT_STYLE) {
 </svg>`;
   }
 
+  if (st === 'jumbo') {
+    const cells = [
+      { v: wait, c: '#F97316', x: 10, y: 10 },
+      { v: run, c: '#FACC15', x: 75, y: 10 },
+      { v: done, c: '#2DD4BF', x: 10, y: 75 },
+      { v: err, c: '#EF4444', x: 75, y: 75 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="${attentionColor}" stroke-width="4"/>
+  ${cells
+    .map(
+      (c) => `<circle cx="${c.x + 14}" cy="${c.y + 30}" r="8" fill="${c.c}"/>
+  <text x="${c.x + 41}" y="${c.y + 42}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="34" font-weight="900">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+  }
+
   // Default: A. Herdr XL (dots matching Herdr agent tiles + big monospace numbers)
   const cells = [
     { v: wait, c: '#F97316', st: 'WAIT', x: 10, y: 10 },
@@ -656,7 +731,11 @@ function renderWorkflowKey(config, state, offline = false, style = DEFAULT_STYLE
   if (offline) return `workflow:offline:${st}:${kind}`;
   if (kind === 'worktree') {
     const space = String(state?.workspaceLabel || '');
-    return ['workflow', st, 'worktree', ready, feedback, space].join('|');
+    const mq =
+      st === 'jumbo'
+        ? (computeMarqueeOffset(space || 'NO SPACE', state?.marqueeTick || 0) ?? '')
+        : '';
+    return ['workflow', st, 'worktree', ready, feedback, space, mq].join('|');
   }
   return [
     'workflow',
@@ -747,6 +826,13 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
         `<text x="72" y="${y0 + i * 26}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(l)}</text>`,
     )
     .join('\n  ')}`;
+    } else if (st === 'jumbo') {
+      bg = '#000000';
+      accentColor = '#A78BFA';
+      const labelText = space || 'NO SPACE';
+      body = `<rect x="10" y="10" width="124" height="8" rx="4" fill="#A78BFA"/>
+  <text x="72" y="55" text-anchor="middle" fill="#A78BFA" font-family="${FONT_SANS}" font-size="24" font-weight="900">+ WT</text>
+  ${renderJumboText(labelText, 114, state?.marqueeTick || 0, space ? '#FFFFFF' : '#64748B', 36)}`;
     } else if (st === 'crt') {
       bg = '#040905';
       accentColor = '#4ADE80';
@@ -814,6 +900,11 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
       accentColor = '#FFFFFF';
       body = `${renderIcon('#FFFFFF', 36, 20, 72, 54)}
   <text x="72" y="118" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${labelFs + 1}" font-weight="900">${escapeXml(label)}</text>`;
+    } else if (st === 'jumbo') {
+      bg = '#000000';
+      body = `<rect x="10" y="10" width="124" height="8" rx="4" fill="${accentColor}"/>
+  ${isHunk ? renderHunkIcon('#FFFFFF', 40, 28, 64, 42) : renderSplitIcon(direction, '#FFFFFF', 42, 28, 60, 42)}
+  ${renderJumboText(label, 120, state?.marqueeTick || 0, '#FFFFFF', 30)}`;
     } else if (st === 'crt') {
       bg = '#040905';
       accentColor = '#4ADE80';
@@ -886,4 +977,5 @@ module.exports = {
   renderWorkflowKey,
   wrapProjectName,
   formatAgentLabel,
+  computeMarqueeOffset,
 };

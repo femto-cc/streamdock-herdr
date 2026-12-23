@@ -44,6 +44,12 @@ const THEME_META = [
     description:
       'Pure dark OLED void with double glowing colored neon outlines, oversized status dots, and crisp white labels.',
   },
+  {
+    id: 'jumbo',
+    name: 'Jumbo',
+    description:
+      'High-contrast white on pure black OLED with oversized 36px scrolling marquee names for long project labels.',
+  },
 ];
 
 const THEME_SAMPLE_AGENTS = [

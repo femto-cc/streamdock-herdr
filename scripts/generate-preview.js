@@ -538,6 +538,7 @@ const html = `<!doctype html>
         <button class="style-btn" id="st-pop" onclick="setStyle('pop')">Pop</button>
         <button class="style-btn" id="st-crt" onclick="setStyle('crt')">CRT</button>
         <button class="style-btn" id="st-neon" onclick="setStyle('neon')">Neon</button>
+        <button class="style-btn" id="st-jumbo" onclick="setStyle('jumbo')">Jumbo</button>
       </div>
       <div class="style-bar">
         <button class="style-btn active" id="mode-vector" onclick="setRaster(false)">Vector</button>
@@ -599,7 +600,7 @@ const html = `<!doctype html>
 
     function setStyle(st) {
       currentStyle = st;
-      for (const s of ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon']) {
+      for (const s of ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon', 'jumbo']) {
         document.getElementById('st-' + s).classList.toggle('active', s === st);
         document.getElementById('panel-' + s).hidden = s !== st;
       }

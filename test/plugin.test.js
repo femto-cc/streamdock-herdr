@@ -732,3 +732,56 @@ test('agent slot flashes twice when transitioning into DONE or WAIT, but not on 
     vi.useRealTimers();
   }
 });
+
+test('jumbo style advances marquee scroll ticks for long project names and stops when switched away', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent = [];
+    const controller = createPluginController({
+      send: (msg) => sent.push(msg),
+      fetchSnapshot: async () => ({
+        agents: [
+          {
+            paneId: 'w1:p1',
+            agent: 'omp',
+            status: 'WAIT',
+            focused: false,
+            project: 'streamdock-herdr',
+          },
+        ],
+        focus: { paneId: 'w1:p1', workspaceId: 'w1', workspaceLabel: 'streamdock-herdr', cwd: '' },
+      }),
+      marqueeStepMs: 100,
+    });
+
+    await controller.handleMessage({
+      event: 'willAppear',
+      action: 'cc.femto.streamdock.herdr.slot',
+      context: 'slot-1',
+      payload: { coordinates: { row: 0, column: 0 } },
+    });
+    await controller.refresh();
+
+    await controller.handleMessage({
+      event: 'didReceiveGlobalSettings',
+      payload: { settings: { style: 'jumbo' } },
+    });
+    const countAfterSwitch = sent.filter((m) => m.event === 'setImage').length;
+
+    // Advance past the 3-tick start hold so the marquee moves
+    await vi.advanceTimersByTimeAsync(400);
+    const countAfterScroll = sent.filter((m) => m.event === 'setImage').length;
+    expect(countAfterScroll).toBeGreaterThan(countAfterSwitch);
+
+    // Switching away from jumbo stops marquee updates
+    await controller.handleMessage({
+      event: 'didReceiveGlobalSettings',
+      payload: { settings: { style: 'herdr' } },
+    });
+    const countAfterHerdr = sent.filter((m) => m.event === 'setImage').length;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(sent.filter((m) => m.event === 'setImage').length).toBe(countAfterHerdr);
+  } finally {
+    vi.useRealTimers();
+  }
+});
