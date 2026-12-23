@@ -768,18 +768,29 @@ test('jumbo style advances marquee scroll ticks for long project names and stops
     });
     const countAfterSwitch = sent.filter((m) => m.event === 'setImage').length;
 
-    // Advance past the 3-tick start hold so the marquee moves
-    await vi.advanceTimersByTimeAsync(400);
+    // Advance past the 10-tick start hold so the marquee moves
+    await vi.advanceTimersByTimeAsync(1200);
     const countAfterScroll = sent.filter((m) => m.event === 'setImage').length;
     expect(countAfterScroll).toBeGreaterThan(countAfterSwitch);
 
-    // Switching away from jumbo stops marquee updates
+    // Switching to herdr with marquee enabled continues scrolling
     await controller.handleMessage({
       event: 'didReceiveGlobalSettings',
-      payload: { settings: { style: 'herdr' } },
+      payload: { settings: { style: 'herdr', marquee: true } },
+    });
+    const countAfterHerdrMarquee = sent.filter((m) => m.event === 'setImage').length;
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(sent.filter((m) => m.event === 'setImage').length).toBeGreaterThan(
+      countAfterHerdrMarquee,
+    );
+
+    // Disabling marquee stops marquee updates
+    await controller.handleMessage({
+      event: 'didReceiveGlobalSettings',
+      payload: { settings: { style: 'herdr', marquee: false } },
     });
     const countAfterHerdr = sent.filter((m) => m.event === 'setImage').length;
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(1200);
     expect(sent.filter((m) => m.event === 'setImage').length).toBe(countAfterHerdr);
   } finally {
     vi.useRealTimers();

@@ -116,7 +116,9 @@ function createPluginController({
   doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
   feedbackMs = DEFAULT_FEEDBACK_MS,
   flashStepMs = DEFAULT_FLASH_STEP_MS,
-  marqueeStepMs = 260,
+  marqueeStepMs = 55,
+  marqueeBatchSize = 2,
+  canSendMarquee = () => true,
 }) {
   const loadSnapshot =
     fetchSnapshot ||
@@ -142,20 +144,47 @@ function createPluginController({
   let lastFocus = null;
   let offline = false;
   let tileStyle = DEFAULT_STYLE;
-  let marqueeTick = 0;
+  let marqueeEnabled = false;
+  const marqueeTickByContext = new Map();
+  let marqueeCursor = 0;
   let marqueeTimer = null;
 
+  function isMarqueeActive() {
+    return tileStyle === 'jumbo' || marqueeEnabled;
+  }
+
+  function getMarqueeTick(context) {
+    return marqueeTickByContext.get(context) || 0;
+  }
+
+  function stepMarqueeBatch() {
+    if (offline || !canSendMarquee()) return;
+    const candidates = [];
+    for (const [ctx, action] of actionsByContext.entries()) {
+      if (action !== ACTION_SUMMARY && action !== ACTION_SPLIT) {
+        candidates.push(ctx);
+      }
+    }
+    if (candidates.length === 0) return;
+    const count = Math.min(marqueeBatchSize, candidates.length);
+    for (let i = 0; i < count; i += 1) {
+      const idx = marqueeCursor % candidates.length;
+      marqueeCursor = (idx + 1) % candidates.length;
+      const ctx = candidates[idx];
+      marqueeTickByContext.set(ctx, (marqueeTickByContext.get(ctx) || 0) + 1);
+      renderContext(ctx);
+    }
+  }
+
   function syncMarqueeTimer() {
-    const shouldRun = tileStyle === 'jumbo' && actionsByContext.size > 0;
+    const shouldRun = isMarqueeActive() && actionsByContext.size > 0;
     if (shouldRun && !marqueeTimer) {
-      marqueeTimer = setInterval(() => {
-        marqueeTick += 1;
-        renderAll();
-      }, marqueeStepMs);
+      marqueeTimer = setInterval(stepMarqueeBatch, marqueeStepMs);
     } else if (!shouldRun && marqueeTimer) {
       clearInterval(marqueeTimer);
       marqueeTimer = null;
-      marqueeTick = 0;
+      marqueeTickByContext.clear();
+      marqueeCursor = 0;
     }
   }
 
@@ -350,7 +379,8 @@ function createPluginController({
         badge: waiting.length > 0 ? `1/${waiting.length}` : '',
         alert: waiting.length > 1,
         flash: !offline && isPaneFlashing(agent?.paneId),
-        marqueeTick,
+        marquee: isMarqueeActive(),
+        marqueeTick: getMarqueeTick(context),
       };
       const key = renderKey(agent, 0, offline, tileStyle, options);
       sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
@@ -366,7 +396,8 @@ function createPluginController({
         badge: total > 0 ? `${index + 1}/${total}` : '',
         alert: hasHiddenAlert,
         flash: !offline && isPaneFlashing(agent?.paneId),
-        marqueeTick,
+        marquee: isMarqueeActive(),
+        marqueeTick: getMarqueeTick(context),
       };
       const key = renderKey(agent, 0, offline, tileStyle, options);
       sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
@@ -400,7 +431,8 @@ function createPluginController({
         ready: !offline && Boolean(lastFocus?.workspaceId || lastFocus?.cwd),
         workspaceLabel: offline ? '' : lastFocus?.workspaceLabel || '',
         feedback,
-        marqueeTick,
+        marquee: isMarqueeActive(),
+        marqueeTick: getMarqueeTick(context),
       };
       const key = renderWorkflowKey(config, state, offline, tileStyle);
       sendImageIfChanged(context, key, renderWorkflowDataUri(config, state, offline, tileStyle));
@@ -411,10 +443,11 @@ function createPluginController({
     if (!slot) return;
     const agent = offline ? null : slots.resolveAgent(context, lastAgents);
     const slotOptions =
-      (!offline && isPaneFlashing(agent?.paneId)) || tileStyle === 'jumbo'
+      (!offline && isPaneFlashing(agent?.paneId)) || isMarqueeActive()
         ? {
             flash: !offline && isPaneFlashing(agent?.paneId),
-            marqueeTick,
+            marquee: isMarqueeActive(),
+            marqueeTick: getMarqueeTick(context),
           }
         : null;
     const key = renderKey(agent, slot, offline, tileStyle, slotOptions);
@@ -503,6 +536,7 @@ function createPluginController({
         settingsByContext.set(context, payload?.settings || {});
       }
       lastRenderKey.delete(context);
+      marqueeTickByContext.delete(context);
       syncMarqueeTimer();
       if (lastAgents !== null) {
         renderContext(context);
@@ -525,9 +559,12 @@ function createPluginController({
       }
     } else if (event === 'didReceiveGlobalSettings') {
       const nextStyle = normalizeStyle(payload?.settings?.style);
-      if (nextStyle !== tileStyle) {
+      const nextMarquee = Boolean(payload?.settings?.marquee);
+      if (nextStyle !== tileStyle || nextMarquee !== marqueeEnabled) {
         tileStyle = nextStyle;
-        marqueeTick = 0;
+        marqueeEnabled = nextMarquee;
+        marqueeTickByContext.clear();
+        marqueeCursor = 0;
         syncMarqueeTimer();
         if (lastAgents !== null) renderAll();
       }
@@ -545,6 +582,7 @@ function createPluginController({
         overflowStateByContext.delete(context);
       }
       lastRenderKey.delete(context);
+      marqueeTickByContext.delete(context);
       syncMarqueeTimer();
       if (action === ACTION_SLOT && lastAgents !== null) {
         renderOverflowContexts();
@@ -692,7 +730,10 @@ function start(argv = process.argv) {
     }
   };
 
-  const controller = createPluginController({ send });
+  const controller = createPluginController({
+    send,
+    canSendMarquee: () => ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 32768,
+  });
   let timer = null;
 
   ws.on('open', () => {

@@ -175,9 +175,9 @@ function computeMarqueeOffset(text, tick = 0, charWidth = 21, boxWidth = 124) {
   const totalWidth = clean.length * charWidth;
   const overflow = totalWidth - boxWidth;
   if (overflow <= 0) return null;
-  const stepPx = 14;
-  const startHold = 3;
-  const endHold = 2;
+  const stepPx = 6;
+  const startHold = 6;
+  const endHold = 4;
   const moveSteps = Math.ceil((overflow + 8) / stepPx);
   const cycle = startHold + moveSteps + endHold;
   const phase = (((Number(tick) || 0) % cycle) + cycle) % cycle;
@@ -188,18 +188,65 @@ function computeMarqueeOffset(text, tick = 0, charWidth = 21, boxWidth = 124) {
   return overflow + 8;
 }
 
-function renderJumboText(text, y, tick = 0, color = '#FFFFFF', fontSize = 36) {
+function renderMarqueeLine(
+  text,
+  {
+    y,
+    tick = 0,
+    color = '#FFFFFF',
+    fontSize = 30,
+    fontFamily = FONT_SANS,
+    fontWeight = 900,
+    clipX = 10,
+    clipW = 124,
+    anchor = 'middle',
+    staticX = 72,
+  },
+) {
   const clean = String(text || 'agent')
     .replace(/\s+/g, ' ')
     .trim();
-  const offset = computeMarqueeOffset(clean, tick, Math.round(fontSize * 0.58), 124);
+  const offset = computeMarqueeOffset(clean, tick, Math.round(fontSize * 0.58), clipW);
   if (offset === null) {
-    return `<text x="72" y="${y}" text-anchor="middle" fill="${color}" font-family="${FONT_SANS}" font-size="${fontSize}" font-weight="900">${escapeXml(clean)}</text>`;
+    const anchorAttr = anchor === 'middle' ? ' text-anchor="middle"' : '';
+    return `<text x="${staticX}" y="${y}"${anchorAttr} fill="${color}" font-family="${fontFamily}" font-size="${fontSize}" font-weight="${fontWeight}">${escapeXml(clean)}</text>`;
   }
-  return `<defs><clipPath id="jc"><rect x="10" y="${y - fontSize - 4}" width="124" height="${fontSize + 18}"/></clipPath></defs>
+  return `<defs><clipPath id="jc"><rect x="${clipX}" y="${y - fontSize - 4}" width="${clipW}" height="${fontSize + 18}"/></clipPath></defs>
   <g clip-path="url(#jc)">
-    <text x="${12 - offset}" y="${y}" fill="${color}" font-family="${FONT_SANS}" font-size="${fontSize}" font-weight="900">${escapeXml(clean)}</text>
+    <text x="${clipX + 2 - offset}" y="${y}" fill="${color}" font-family="${fontFamily}" font-size="${fontSize}" font-weight="${fontWeight}">${escapeXml(clean)}</text>
   </g>`;
+}
+
+function renderJumboText(text, y, tick = 0, color = '#FFFFFF', fontSize = 36) {
+  return renderMarqueeLine(text, { y, tick, color, fontSize });
+}
+
+function renderProjectBlock(text, cfg, options = null) {
+  if (options?.marquee) {
+    return renderMarqueeLine(text, {
+      y: cfg.ySingle,
+      tick: options.marqueeTick || 0,
+      color: cfg.fill,
+      fontSize: cfg.marqueeFontSize || cfg.fontSize + 4,
+      fontFamily: cfg.fontFamily,
+      fontWeight: cfg.fontWeight,
+      clipX: cfg.clipX ?? 12,
+      clipW: cfg.clipW ?? 120,
+      anchor: cfg.anchor || 'start',
+      staticX: cfg.x,
+    });
+  }
+  const lines = wrapProjectName(text, cfg.maxChars ?? 10);
+  const fs = fitFontSize(lines, cfg.fontSize, cfg.maxCharsBeforeShrink ?? 8, cfg.minFontSize ?? 18);
+  const y0 = lines.length === 1 ? cfg.ySingle : cfg.yDouble;
+  const anchorAttr = cfg.anchor === 'middle' ? ' text-anchor="middle"' : '';
+  const lh = cfg.lineHeight ?? 28;
+  return lines
+    .map(
+      (line, i) =>
+        `<text x="${cfg.x}" y="${y0 + i * lh}"${anchorAttr} fill="${cfg.fill}" font-family="${cfg.fontFamily}" font-size="${fs}" font-weight="${cfg.fontWeight}">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
 }
 
 function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
@@ -208,10 +255,14 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
   const badge = options?.badge || '';
   const alert = options?.alert ? '1' : '0';
   const flash = options?.flash ? '1' : '0';
+  const useMarquee = st === 'jumbo' || Boolean(options?.marquee);
   if (offline) return `offline:${st}:${mode}:${slot}`;
   if (!agent) return `empty:${st}:${mode}:${slot}:${badge}`;
-  const mq =
-    st === 'jumbo' ? (computeMarqueeOffset(agent.project, options?.marqueeTick || 0) ?? '') : '';
+  const mqCharW = st === 'jumbo' ? 21 : 16;
+  const mqBoxW = st === 'minimal' ? 104 : 120;
+  const mq = useMarquee
+    ? (computeMarqueeOffset(agent.project, options?.marqueeTick || 0, mqCharW, mqBoxW) ?? '')
+    : '';
   return [
     st,
     mode,
@@ -219,6 +270,7 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
     badge,
     alert,
     flash,
+    useMarquee ? 'm1' : 'm0',
     mq,
     agent.paneId,
     agent.agent,
@@ -275,21 +327,29 @@ function renderEmpty(slot, style, options = null) {
 }
 
 // A. HERDR XL — Original Herdr monospace font + scaled-up status dot & word + big project name
-function renderHerdr(agent) {
+function renderHerdr(agent, options = null) {
   const meta = getStatusMeta(agent.status);
-  const lines = wrapProjectName(agent.project, 10);
-  const fs = fitFontSize(lines, 22, 8, 18);
-  const y0 = lines.length === 1 ? 104 : 88;
   const bg = agent.focused ? '#1A1B2E' : '#0A0B0F';
   const focus = agent.focused
     ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#818CF8" stroke-width="4.5"/>'
     : '';
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="16" y="${y0 + i * 28}" fill="#F9FAFB" font-family="${FONT_MONO}" font-size="${fs}" font-weight="700">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 16,
+      ySingle: 104,
+      yDouble: 88,
+      fontSize: 22,
+      marqueeFontSize: 28,
+      minFontSize: 18,
+      fontFamily: FONT_MONO,
+      fontWeight: 700,
+      fill: '#F9FAFB',
+      clipX: 12,
+      clipW: 120,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="${bg}"/>
@@ -301,21 +361,30 @@ function renderHerdr(agent) {
 }
 
 // B. SIGNAL BAND — Full-width colored header band + big centered name + bottom agent color strip
-function renderSignal(agent) {
+function renderSignal(agent, options = null) {
   const meta = getStatusMeta(agent.status);
   const am = getAgentMeta(agent.agent);
-  const lines = wrapProjectName(agent.project, 10);
-  const fs = fitFontSize(lines, 24, 8, 19);
-  const y0 = lines.length === 1 ? 98 : 84;
   const focus = agent.focused
     ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>'
     : '';
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="72" y="${y0 + i * 28}" text-anchor="middle" fill="#F8FAFC" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 72,
+      anchor: 'middle',
+      ySingle: 98,
+      yDouble: 84,
+      fontSize: 24,
+      marqueeFontSize: 30,
+      minFontSize: 19,
+      fontFamily: FONT_SANS,
+      fontWeight: 800,
+      fill: '#F8FAFC',
+      clipX: 12,
+      clipW: 120,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#0A0D14"/>
@@ -328,20 +397,29 @@ function renderSignal(agent) {
 }
 
 // C. FLOOD 2.0 — Full-bleed color flood + unified status badge icon + heavy centered name
-function renderFlood(agent) {
+function renderFlood(agent, options = null) {
   const meta = getStatusMeta(agent.status);
-  const lines = wrapProjectName(agent.project, 10);
-  const fs = fitFontSize(lines, 24, 8, 19);
-  const y0 = lines.length === 1 ? 106 : 90;
   const focus = agent.focused
     ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="6"/>'
     : '';
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="72" y="${y0 + i * 28}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 72,
+      anchor: 'middle',
+      ySingle: 106,
+      yDouble: 90,
+      fontSize: 24,
+      marqueeFontSize: 30,
+      minFontSize: 19,
+      fontFamily: FONT_SANS,
+      fontWeight: 900,
+      fill: '#FFFFFF',
+      clipX: 12,
+      clipW: 120,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="${meta.bg}"/>
@@ -354,21 +432,31 @@ function renderFlood(agent) {
 }
 
 // D. HARDWARE MINIMAL — Pure black OLED + thick 11px left status rail + agent footer
-function renderMinimal(agent) {
+function renderMinimal(agent, options = null) {
   const meta = getStatusMeta(agent.status);
   const am = getAgentMeta(agent.agent);
-  const lines = wrapProjectName(agent.project, 9);
-  const fs = fitFontSize(lines, 24, 7, 18);
-  const y0 = lines.length === 1 ? 80 : 64;
   const focus = agent.focused
     ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>'
     : '';
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="30" y="${y0 + i * 28}" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 30,
+      ySingle: 80,
+      yDouble: 64,
+      fontSize: 24,
+      marqueeFontSize: 28,
+      minFontSize: 18,
+      maxChars: 9,
+      maxCharsBeforeShrink: 7,
+      fontFamily: FONT_SANS,
+      fontWeight: 800,
+      fill: '#FFFFFF',
+      clipX: 28,
+      clipW: 104,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#000000"/>
@@ -381,24 +469,33 @@ function renderMinimal(agent) {
 }
 
 // E. POP 2.0 — Saturated solid keycap + monochrome status badge + bold centered name
-function renderPop(agent) {
+function renderPop(agent, options = null) {
   const meta = getStatusMeta(agent.status);
   const isSolid = agent.status === 'WAIT' || agent.status === 'DONE' || agent.status === 'ERR';
   const isIdle = agent.status === 'IDLE';
   const bg = isSolid ? meta.color : isIdle ? '#334155' : '#18181B';
   const fg = isSolid ? meta.popFg : isIdle ? '#CBD5E1' : '#FEF08A';
-  const lines = wrapProjectName(agent.project, 10);
-  const fs = fitFontSize(lines, 25, 8, 19);
-  const y0 = lines.length === 1 ? 106 : 90;
   const focus = agent.focused
     ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="6"/>'
     : '';
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="72" y="${y0 + i * 28}" text-anchor="middle" fill="${fg}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 72,
+      anchor: 'middle',
+      ySingle: 106,
+      yDouble: 90,
+      fontSize: 25,
+      marqueeFontSize: 31,
+      minFontSize: 19,
+      fontFamily: FONT_SANS,
+      fontWeight: 900,
+      fill: fg,
+      clipX: 12,
+      clipW: 120,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="${bg}"/>
@@ -410,7 +507,7 @@ function renderPop(agent) {
 }
 
 // F. CRT BOLD — Oversized phosphor monospace with corner glyph
-function renderCrt(agent) {
+function renderCrt(agent, options = null) {
   const meta = getStatusMeta(agent.status);
   const am = getAgentMeta(agent.agent);
   const phosphor =
@@ -421,18 +518,27 @@ function renderCrt(agent) {
       ERR: '#FB7185',
       IDLE: '#4ADE80',
     }[agent.status] || '#4ADE80';
-  const lines = wrapProjectName(agent.project, 10);
-  const fs = fitFontSize(lines, 22, 8, 18);
-  const y0 = lines.length === 1 ? 106 : 92;
   const focus = agent.focused
     ? `<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="${phosphor}" stroke-width="4"/>`
     : '<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#14532D" stroke-width="2.5"/>';
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="16" y="${y0 + i * 26}" fill="${phosphor}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 16,
+      ySingle: 106,
+      yDouble: 92,
+      lineHeight: 26,
+      fontSize: 22,
+      marqueeFontSize: 28,
+      minFontSize: 18,
+      fontFamily: FONT_MONO,
+      fontWeight: 800,
+      fill: phosphor,
+      clipX: 12,
+      clipW: 120,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#040905"/>
@@ -444,22 +550,30 @@ function renderCrt(agent) {
 }
 
 // G. NEON XL — Pure dark OLED void + glowing colored neon outline + big status & name
-function renderNeon(agent) {
+function renderNeon(agent, options = null) {
   const meta = getStatusMeta(agent.status);
   const neon = meta.neon;
-  const lines = wrapProjectName(agent.project, 10);
-  const fs = fitFontSize(lines, 23, 8, 18);
-  const y0 = lines.length === 1 ? 104 : 88;
   const border = agent.focused
     ? '<rect x="4" y="4" width="136" height="136" rx="14" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>'
     : `<rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${neon}" stroke-opacity="0.28" stroke-width="9"/>
   <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${neon}" stroke-width="3.5"/>`;
-  const els = lines
-    .map(
-      (line, i) =>
-        `<text x="18" y="${y0 + i * 28}" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
-    )
-    .join('\n  ');
+  const els = renderProjectBlock(
+    agent.project,
+    {
+      x: 18,
+      ySingle: 104,
+      yDouble: 88,
+      fontSize: 23,
+      marqueeFontSize: 29,
+      minFontSize: 18,
+      fontFamily: FONT_SANS,
+      fontWeight: 800,
+      fill: '#FFFFFF',
+      clipX: 14,
+      clipW: 116,
+    },
+    options,
+  );
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#05050A"/>
@@ -508,14 +622,14 @@ function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE, opti
   if (!agent) return renderEmpty(slot, st, options);
 
   let svg;
-  if (st === 'signal') svg = renderSignal(agent);
-  else if (st === 'flood') svg = renderFlood(agent);
-  else if (st === 'minimal') svg = renderMinimal(agent);
-  else if (st === 'pop') svg = renderPop(agent);
-  else if (st === 'crt') svg = renderCrt(agent);
-  else if (st === 'neon') svg = renderNeon(agent);
+  if (st === 'signal') svg = renderSignal(agent, options);
+  else if (st === 'flood') svg = renderFlood(agent, options);
+  else if (st === 'minimal') svg = renderMinimal(agent, options);
+  else if (st === 'pop') svg = renderPop(agent, options);
+  else if (st === 'crt') svg = renderCrt(agent, options);
+  else if (st === 'neon') svg = renderNeon(agent, options);
   else if (st === 'jumbo') svg = renderJumbo(agent, options);
-  else svg = renderHerdr(agent);
+  else svg = renderHerdr(agent, options);
 
   const overlay = renderBadgeOverlay(options?.badge, options?.alert);
   if (overlay) {
@@ -731,11 +845,18 @@ function renderWorkflowKey(config, state, offline = false, style = DEFAULT_STYLE
   if (offline) return `workflow:offline:${st}:${kind}`;
   if (kind === 'worktree') {
     const space = String(state?.workspaceLabel || '');
-    const mq =
-      st === 'jumbo'
-        ? (computeMarqueeOffset(space || 'NO SPACE', state?.marqueeTick || 0) ?? '')
-        : '';
-    return ['workflow', st, 'worktree', ready, feedback, space, mq].join('|');
+    const useMarquee = st === 'jumbo' || Boolean(state?.marquee);
+    const mq = useMarquee
+      ? (computeMarqueeOffset(
+          space || 'NO SPACE',
+          state?.marqueeTick || 0,
+          st === 'jumbo' ? 21 : 15,
+          120,
+        ) ?? '')
+      : '';
+    return ['workflow', st, 'worktree', ready, feedback, space, useMarquee ? 'm1' : 'm0', mq].join(
+      '|',
+    );
   }
   return [
     'workflow',
@@ -778,58 +899,55 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
 
   if (isWorktree) {
     const space = String(state?.workspaceLabel || '').trim();
-    const lines = space ? wrapProjectName(space, 10) : ['NO SPACE'];
-    const fs = fitFontSize(lines, 21, 8, 17);
-    const y0 = lines.length === 1 ? 112 : 98;
+    const labelText = space || 'NO SPACE';
+    const wtOpts = { marquee: Boolean(state?.marquee), marqueeTick: state?.marqueeTick || 0 };
+    const wtLabel = (fill, fontFamily, fontWeight, ySingle = 112, yDouble = 98, lineHeight = 25) =>
+      renderProjectBlock(
+        labelText,
+        {
+          x: 72,
+          anchor: 'middle',
+          ySingle,
+          yDouble,
+          lineHeight,
+          fontSize: 21,
+          marqueeFontSize: 26,
+          minFontSize: 17,
+          fontFamily,
+          fontWeight,
+          fill,
+          clipX: 12,
+          clipW: 120,
+        },
+        wtOpts,
+      );
 
     if (st === 'signal') {
       bg = '#0A0D14';
       accentColor = '#A78BFA';
-      const sigY0 = lines.length === 1 ? 98 : 84;
       body = `<path d="M0 16 Q0 0 16 0 H128 Q144 0 144 16 V44 H0 Z" fill="#7C3AED"/>
   <text x="72" y="30" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="20" font-weight="900">+ WT</text>
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${sigY0 + i * 26}" text-anchor="middle" fill="${space ? '#F8FAFC' : '#94A3B8'}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel(space ? '#F8FAFC' : '#94A3B8', FONT_SANS, 800, 98, 84, 26)}`;
     } else if (st === 'flood') {
       bg = '#2E1065';
       accentColor = '#DDD6FE';
       body = `${renderWorktreeIcon('#DDD6FE', 48, 12, 1.5)}
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${y0 + i * 26}" text-anchor="middle" fill="${space ? '#FAF5FF' : '#C4B5FD'}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel(space ? '#FAF5FF' : '#C4B5FD', FONT_SANS, 900, 112, 98, 26)}`;
     } else if (st === 'minimal') {
       bg = '#000000';
       accentColor = '#A78BFA';
       chrome =
         '<rect x="3" y="3" width="138" height="138" rx="13" fill="none" stroke="#A78BFA" stroke-width="3.5"/>';
       body = `${renderWorktreeIcon('#A78BFA', 48, 12, 1.5)}
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${y0 + i * 25}" text-anchor="middle" fill="${space ? '#FFFFFF' : '#94A3B8'}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel(space ? '#FFFFFF' : '#94A3B8', FONT_MONO, 800)}`;
     } else if (st === 'pop') {
       bg = '#7C3AED';
       accentColor = '#FFFFFF';
       body = `${renderWorktreeIcon('#FFFFFF', 48, 12, 1.5)}
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${y0 + i * 26}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel('#FFFFFF', FONT_SANS, 900, 112, 98, 26)}`;
     } else if (st === 'jumbo') {
       bg = '#000000';
       accentColor = '#A78BFA';
-      const labelText = space || 'NO SPACE';
       body = `<rect x="10" y="10" width="124" height="8" rx="4" fill="#A78BFA"/>
   <text x="72" y="55" text-anchor="middle" fill="#A78BFA" font-family="${FONT_SANS}" font-size="24" font-weight="900">+ WT</text>
   ${renderJumboText(labelText, 114, state?.marqueeTick || 0, space ? '#FFFFFF' : '#64748B', 36)}`;
@@ -839,24 +957,14 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
       chrome =
         '<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#166534" stroke-width="2.5"/>';
       body = `${renderWorktreeIcon('#4ADE80', 48, 12, 1.5)}
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${y0 + i * 24}" text-anchor="middle" fill="${space ? '#4ADE80' : '#166534'}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel(space ? '#4ADE80' : '#166534', FONT_MONO, 800, 112, 98, 24)}`;
     } else if (st === 'neon') {
       bg = '#05050A';
       accentColor = '#C084FC';
       chrome = `<rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#C084FC" stroke-opacity="0.26" stroke-width="9"/>
   <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#C084FC" stroke-width="3.5"/>`;
       body = `${renderWorktreeIcon('#C084FC', 48, 16, 1.45)}
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${y0 + i * 24}" text-anchor="middle" fill="${space ? '#FFFFFF' : '#94A3B8'}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel(space ? '#FFFFFF' : '#94A3B8', FONT_SANS, 800, 112, 98, 24)}`;
     } else {
       // A. Herdr XL
       bg = '#0A0B0F';
@@ -864,12 +972,7 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
       chrome =
         '<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="#3B0764" stroke-width="2.5"/>';
       body = `${renderWorktreeIcon('#A78BFA', 48, 14, 1.5)}
-  ${lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${y0 + i * 24}" text-anchor="middle" fill="${space ? '#F9FAFB' : '#64748B'}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="700">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}`;
+  ${wtLabel(space ? '#F9FAFB' : '#64748B', FONT_MONO, 700, 112, 98, 24)}`;
     }
   } else {
     const label = deriveSplitLabel(config);

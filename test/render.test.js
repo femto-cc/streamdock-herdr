@@ -233,18 +233,35 @@ test('jumbo style uses high-contrast white on black and scrolls long project nam
   };
   const shortAgent = { ...longAgent, project: 'herdr' };
   const svg0 = renderTileSvg(longAgent, 1, false, 'jumbo', { marqueeTick: 0 });
-  const svg4 = renderTileSvg(longAgent, 1, false, 'jumbo', { marqueeTick: 4 });
+  const svg12 = renderTileSvg(longAgent, 1, false, 'jumbo', { marqueeTick: 12 });
   expect(svg0).toContain('fill="#000000"');
   expect(svg0).toContain('fill="#FFFFFF"');
   expect(svg0).toContain('clip-path="url(#jc)"');
-  expect(svg4).not.toBe(svg0);
+  expect(svg12).not.toBe(svg0);
   expect(renderKey(longAgent, 1, false, 'jumbo', { marqueeTick: 0 })).not.toBe(
-    renderKey(longAgent, 1, false, 'jumbo', { marqueeTick: 4 }),
+    renderKey(longAgent, 1, false, 'jumbo', { marqueeTick: 12 }),
   );
   // Short names stay static and centered (no marquee churn)
   expect(renderKey(shortAgent, 1, false, 'jumbo', { marqueeTick: 0 })).toBe(
-    renderKey(shortAgent, 1, false, 'jumbo', { marqueeTick: 4 }),
+    renderKey(shortAgent, 1, false, 'jumbo', { marqueeTick: 12 }),
   );
+
+  // Marquee option also works on any non-jumbo theme
+  const herdrWrap = renderTileSvg(longAgent, 1, false, 'herdr', {
+    marquee: false,
+    marqueeTick: 12,
+  });
+  const herdrScroll0 = renderTileSvg(longAgent, 1, false, 'herdr', {
+    marquee: true,
+    marqueeTick: 0,
+  });
+  const herdrScroll12 = renderTileSvg(longAgent, 1, false, 'herdr', {
+    marquee: true,
+    marqueeTick: 12,
+  });
+  expect(herdrWrap).not.toContain('clip-path="url(#jc)"');
+  expect(herdrScroll0).toContain('clip-path="url(#jc)"');
+  expect(herdrScroll12).not.toBe(herdrScroll0);
 });
 
 test('pop style renders IDLE with a distinct slate gray palette from RUN', () => {
