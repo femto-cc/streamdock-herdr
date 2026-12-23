@@ -222,3 +222,14 @@ test('workflow tile handles offline, not-ready, feedback states, escaping, and d
   );
   expect(decoded).toBe(okSvg);
 });
+
+test('pop style renders IDLE with a distinct slate gray palette from RUN', () => {
+  const base = { paneId: 'w1:p1', agent: 'omp', focused: false, project: 'streamdock' };
+  const runSvg = renderTileSvg({ ...base, status: 'RUN' }, 0, false, 'pop');
+  const idleSvg = renderTileSvg({ ...base, status: 'IDLE' }, 0, false, 'pop');
+  expect(runSvg).toContain('#18181B');
+  expect(runSvg).toContain('#FEF08A');
+  expect(idleSvg).toContain('#334155');
+  expect(idleSvg).toContain('#CBD5E1');
+  expect(idleSvg).not.toContain('#FEF08A');
+});
