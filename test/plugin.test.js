@@ -321,11 +321,11 @@ test('fleet summary renders status counts and focuses top waiting/error agent on
 
   const img = sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-sum').at(-1);
   const svg = decodeDataUri(img.payload.image);
-  expect(svg).toContain('WAIT');
-  expect(svg).toContain('RUN');
-  expect(svg).toContain('DONE');
-  expect(svg).toContain('ERR');
-  expect(svg).toContain('4 AGENTS');
+  expect(svg).toContain('#F97316');
+  expect(svg).toContain('#FACC15');
+  expect(svg).toContain('#2DD4BF');
+  expect(svg).toContain('#EF4444');
+  expect(svg).toContain('>1<');
 
   await controller.handleMessage({ event: 'keyDown', context: 'ctx-sum', payload: {} });
   expect(focused).toEqual(['p2']);
@@ -499,7 +499,6 @@ test('new worktree tile renders live current Herdr space and creates worktree on
     let svg = decodeDataUri(
       sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-wt').at(-1).payload.image,
     );
-    expect(svg).toContain('WORKTREE');
     expect(svg).toContain('web');
 
     // Switch active space and refresh
@@ -674,6 +673,61 @@ test('long pressing Split Pane closes the pane it opened, short tap splits, and 
       sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-split').at(-1).payload.image,
     );
     expect(lastSvg).not.toContain('cx="126" cy="18"');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('agent slot flashes twice when transitioning into DONE or WAIT, but not on initial load', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent = [];
+    let status = 'WAIT';
+
+    const controller = createPluginController({
+      send: (msg) => sent.push(msg),
+      fetchAgents: async () => [
+        { paneId: 'w1:p1', agent: 'omp', status, focused: false, project: 'herdr', title: '' },
+      ],
+      flashStepMs: 150,
+    });
+
+    await controller.handleMessage({
+      event: 'willAppear',
+      action: 'cc.femto.streamdock.herdr.slot',
+      context: 'ctx-1',
+      payload: { settings: { slot: 1 } },
+    });
+
+    // Initial refresh in WAIT does NOT flash
+    await controller.refresh();
+    const initialSvg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-1').at(-1).payload.image,
+    );
+    expect(initialSvg).not.toContain('fill-opacity="0.32"');
+
+    // Transition WAIT -> RUN -> DONE triggers 2x flash (ON -> OFF -> ON -> OFF)
+    status = 'RUN';
+    await controller.refresh();
+    status = 'DONE';
+    await controller.refresh();
+
+    const getLastSvg = () =>
+      decodeDataUri(
+        sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-1').at(-1).payload.image,
+      );
+
+    // Pulse 1 ON
+    expect(getLastSvg()).toContain('fill-opacity="0.32"');
+    // Pulse 1 OFF
+    await vi.advanceTimersByTimeAsync(150);
+    expect(getLastSvg()).not.toContain('fill-opacity="0.32"');
+    // Pulse 2 ON
+    await vi.advanceTimersByTimeAsync(150);
+    expect(getLastSvg()).toContain('fill-opacity="0.32"');
+    // Pulse 2 OFF
+    await vi.advanceTimersByTimeAsync(150);
+    expect(getLastSvg()).not.toContain('fill-opacity="0.32"');
   } finally {
     vi.useRealTimers();
   }

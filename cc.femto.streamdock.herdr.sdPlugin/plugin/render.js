@@ -1,21 +1,36 @@
-const AGENT_COLORS = {
-  omp: '#8B5CF6',
-  claude: '#E07A5F',
-  codex: '#3B82F6',
-  gemini: '#06B6D4',
-  aider: '#14B8A6',
-};
+const FONT_MONO = 'Menlo';
+const FONT_SANS = 'Helvetica Neue';
 
-const VALID_STYLES = ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon'];
+const VALID_STYLES = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon'];
 const DEFAULT_STYLE = 'herdr';
 
 function normalizeStyle(style) {
-  const s = String(style || '').toLowerCase();
+  const s = String(style || '')
+    .trim()
+    .toLowerCase();
   return VALID_STYLES.includes(s) ? s : DEFAULT_STYLE;
 }
 
+const STATUS_META = {
+  WAIT: { color: '#F97316', bg: '#431407', popFg: '#090D16', neon: '#FF6B00', sym: '[!]' },
+  RUN: { color: '#FACC15', bg: '#422006', popFg: '#FEF08A', neon: '#FFE600', sym: '[~]' },
+  DONE: { color: '#2DD4BF', bg: '#042F2E', popFg: '#042F2E', neon: '#00F5D4', sym: '[✓]' },
+  ERR: { color: '#EF4444', bg: '#450A0A', popFg: '#FFFFFF', neon: '#FF2E5B', sym: '[✕]' },
+  IDLE: { color: '#94A3B8', bg: '#1E293B', popFg: '#090D16', neon: '#94A3B8', sym: '[·]' },
+};
+
+const AGENT_COLORS = {
+  omp: { color: '#A78BFA', short: 'O' },
+  claude: { color: '#FB923C', short: 'C' },
+  codex: { color: '#38BDF8', short: 'X' },
+  gemini: { color: '#4ADE80', short: 'G' },
+  cursor: { color: '#E879F9', short: 'R' },
+  aider: { color: '#F472B6', short: 'A' },
+  opencode: { color: '#2DD4BF', short: 'P' },
+};
+
 function escapeXml(str) {
-  return String(str)
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -23,93 +38,134 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
-function wrapProject(name, maxPerLine = 10) {
-  const s = String(name || 'herdr');
-  if (s.length <= maxPerLine) return [s];
-  const parts = s.split(/[-_]/).filter(Boolean);
+function wrapProjectName(name, maxLineChars = 10) {
+  const clean = String(name || 'agent').trim() || 'agent';
+  if (clean.length <= maxLineChars) return [clean];
+
+  const parts = clean.split(/[-_/\s]+/).filter(Boolean);
   if (parts.length >= 2) {
-    const l1 = parts[0].slice(0, maxPerLine);
+    const line1 =
+      parts[0].length > maxLineChars ? `${parts[0].slice(0, maxLineChars - 1)}…` : parts[0];
     const rest = parts.slice(1).join('-');
-    const l2 = rest.length > maxPerLine ? `${rest.slice(0, maxPerLine - 1)}…` : rest;
-    return [l1, l2];
-  }
-  const l1 = s.slice(0, maxPerLine);
-  const tail = s.slice(maxPerLine);
-  const l2 = tail.length > maxPerLine ? `${tail.slice(0, maxPerLine - 1)}…` : tail;
-  return [l1, l2];
-}
-
-function agentColor(agentName) {
-  return AGENT_COLORS[String(agentName || '').toLowerCase()] || '#64748B';
-}
-
-function renderSummaryKey(counts, offline = false, style = DEFAULT_STYLE) {
-  const st = normalizeStyle(style);
-  if (offline) return `offline:${st}:summary`;
-  const c = counts || {};
-  return [
-    'summary',
-    st,
-    c.wait || 0,
-    c.run || 0,
-    c.done || 0,
-    c.err || 0,
-    c.idle || 0,
-    c.total || 0,
-  ].join('|');
-}
-
-function renderSummarySvg(counts, offline = false) {
-  if (offline) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#111827"/>
-  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="6 4"/>
-  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">HERDR</text>
-  <text x="72" y="90" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">OFFLINE</text>
-</svg>`;
+    const line2 = rest.length > maxLineChars ? `${rest.slice(0, maxLineChars - 1)}…` : rest;
+    return [line1, line2];
   }
 
-  const c = {
-    wait: counts?.wait || 0,
-    run: counts?.run || 0,
-    done: counts?.done || 0,
-    err: counts?.err || 0,
-    total: counts?.total || 0,
-  };
+  const line1 = clean.slice(0, maxLineChars);
+  const rem = clean.slice(maxLineChars);
+  const line2 = rem.length > maxLineChars ? `${rem.slice(0, maxLineChars - 1)}…` : rem;
+  return [line1, line2];
+}
 
-  const borderStroke = c.wait > 0 ? '#F97316' : c.err > 0 ? '#F87171' : '#1E293B';
-  const cells = [
-    { label: 'WAIT', value: c.wait, color: '#F97316', x: 10, y: 10 },
-    { label: 'RUN', value: c.run, color: '#FACC15', x: 74, y: 10 },
-    { label: 'DONE', value: c.done, color: '#5EEAD4', x: 10, y: 66 },
-    { label: 'ERR', value: c.err, color: '#F87171', x: 74, y: 66 },
-  ];
+function formatAgentLabel(agent) {
+  const raw = String(agent || 'agent').trim();
+  if (raw.length <= 12) return raw;
+  return `${raw.slice(0, 11)}…`;
+}
 
-  const cellEls = cells
-    .map(({ label, value, color, x, y }) => {
-      const opacity = value > 0 ? '1' : '0.32';
-      return `<g opacity="${opacity}">
-    <rect x="${x}" y="${y}" width="60" height="50" rx="10" fill="#111827"/>
-    <circle cx="${x + 13}" cy="${y + 16}" r="4.5" fill="${color}"/>
-    <text x="${x + 22}" y="${y + 20}" fill="${color}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" font-weight="800">${label}</text>
-    <text x="${x + 30}" y="${y + 42}" text-anchor="middle" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, monospace" font-size="20" font-weight="800">${value}</text>
+function getStatusMeta(status) {
+  return STATUS_META[status] || STATUS_META.IDLE;
+}
+
+function getAgentMeta(agentName) {
+  const key = String(agentName || '').toLowerCase();
+  if (AGENT_COLORS[key]) return AGENT_COLORS[key];
+  const short = (key[0] || 'A').toUpperCase();
+  return { color: '#94A3B8', short };
+}
+
+function fitFontSize(lines, baseSize, maxCharsBeforeShrink = 8, minSize = 18) {
+  const longest = lines.reduce((m, l) => Math.max(m, l.length), 0);
+  if (longest <= maxCharsBeforeShrink) return baseSize;
+  const reduced = Math.round(baseSize * (maxCharsBeforeShrink / longest) * 1.08);
+  return Math.max(minSize, Math.min(baseSize, reduced));
+}
+
+function renderStatusBadge(
+  status,
+  color,
+  cx,
+  cy,
+  s = 14,
+  cutout = '#090D16',
+  errCutout = '#FFFFFF',
+) {
+  if (status === 'WAIT') {
+    return `<g transform="translate(${cx},${cy})">
+    <circle r="${s}" fill="${color}"/>
+    <rect x="${(-s * 0.16).toFixed(1)}" y="${(-s * 0.56).toFixed(1)}" width="${(s * 0.32).toFixed(1)}" height="${(s * 0.68).toFixed(1)}" rx="${(s * 0.14).toFixed(1)}" fill="${cutout}"/>
+    <circle cy="${(s * 0.42).toFixed(1)}" r="${(s * 0.18).toFixed(1)}" fill="${cutout}"/>
   </g>`;
-    })
-    .join('\n  ');
-
-  const totalLabel = c.total === 1 ? '1 AGENT' : `${c.total} AGENTS`;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
-  <rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="${borderStroke}" stroke-width="2.5"/>
-  ${cellEls}
-  <text x="72" y="133" text-anchor="middle" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">${escapeXml(totalLabel)}</text>
-</svg>`;
+  }
+  if (status === 'RUN') {
+    const dr = (s * 0.17).toFixed(1);
+    const dx = (s * 0.46).toFixed(1);
+    return `<g transform="translate(${cx},${cy})">
+    <circle r="${s}" fill="${color}"/>
+    <circle cx="-${dx}" cy="0" r="${dr}" fill="${cutout}"/>
+    <circle cx="0" cy="0" r="${dr}" fill="${cutout}"/>
+    <circle cx="${dx}" cy="0" r="${dr}" fill="${cutout}"/>
+  </g>`;
+  }
+  if (status === 'DONE') {
+    return `<g transform="translate(${cx},${cy})">
+    <circle r="${s}" fill="${color}"/>
+    <path d="M${(-s * 0.46).toFixed(1)},0 L${(-s * 0.12).toFixed(1)},${(s * 0.36).toFixed(1)} L${(s * 0.48).toFixed(1)},${(-s * 0.34).toFixed(1)}" fill="none" stroke="${cutout}" stroke-width="${(s * 0.26).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>`;
+  }
+  if (status === 'ERR') {
+    return `<g transform="translate(${cx},${cy})">
+    <circle r="${s}" fill="${color}"/>
+    <path d="M${(-s * 0.38).toFixed(1)},${(-s * 0.38).toFixed(1)} L${(s * 0.38).toFixed(1)},${(s * 0.38).toFixed(1)} M${(s * 0.38).toFixed(1)},${(-s * 0.38).toFixed(1)} L${(-s * 0.38).toFixed(1)},${(s * 0.38).toFixed(1)}" stroke="${errCutout}" stroke-width="${(s * 0.26).toFixed(1)}" stroke-linecap="round"/>
+  </g>`;
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="${(s * 0.78).toFixed(1)}" fill="none" stroke="${color}" stroke-width="3"/>`;
 }
 
-function renderSummaryDataUri(counts, offline = false, style = DEFAULT_STYLE) {
-  const svg = renderSummarySvg(counts, offline, style);
-  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+function renderHerdrDot(status, color, cx, cy, r = 10) {
+  if (status === 'RUN') {
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${(r * 0.35).toFixed(1)}"/>
+  <circle cx="${cx}" cy="${cy}" r="${(r * 0.4).toFixed(1)}" fill="${color}"/>`;
+  }
+  if (status === 'IDLE') {
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${(r * 0.3).toFixed(1)}"/>`;
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`;
+}
+
+function renderSplitIcon(direction, color, x, y, w = 68, h = 52) {
+  if (direction === 'down') {
+    return `<g transform="translate(${x},${y})">
+    <rect width="${w}" height="${h}" rx="7" fill="none" stroke="${color}" stroke-width="3.5"/>
+    <line x1="3" y1="${h / 2}" x2="${w - 3}" y2="${h / 2}" stroke="${color}" stroke-width="3"/>
+    <rect x="5" y="${h / 2 + 4}" width="${w - 10}" height="${h / 2 - 9}" rx="3" fill="${color}" fill-opacity="0.4"/>
+  </g>`;
+  }
+  return `<g transform="translate(${x},${y})">
+    <rect width="${w}" height="${h}" rx="7" fill="none" stroke="${color}" stroke-width="3.5"/>
+    <line x1="${w / 2}" y1="3" x2="${w / 2}" y2="${h - 3}" stroke="${color}" stroke-width="3"/>
+    <rect x="${w / 2 + 4}" y="5" width="${w / 2 - 9}" height="${h - 10}" rx="3" fill="${color}" fill-opacity="0.4"/>
+  </g>`;
+}
+
+function renderHunkIcon(color, x, y, w = 72, h = 52) {
+  return `<g transform="translate(${x},${y})">
+    <rect width="${w}" height="${h}" rx="7" fill="none" stroke="${color}" stroke-width="3.5"/>
+    <line x1="${w / 2}" y1="3" x2="${w / 2}" y2="${h - 3}" stroke="${color}" stroke-width="2.5"/>
+    <line x1="8" y1="${(h * 0.38).toFixed(1)}" x2="${(w / 2 - 7).toFixed(1)}" y2="${(h * 0.38).toFixed(1)}" stroke="#F87171" stroke-width="4" stroke-linecap="round"/>
+    <line x1="8" y1="${(h * 0.65).toFixed(1)}" x2="${(w / 2 - 11).toFixed(1)}" y2="${(h * 0.65).toFixed(1)}" stroke="#F87171" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+    <line x1="${(w / 2 + 7).toFixed(1)}" y1="${(h * 0.38).toFixed(1)}" x2="${(w - 8).toFixed(1)}" y2="${(h * 0.38).toFixed(1)}" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+    <line x1="${(w / 2 + 7).toFixed(1)}" y1="${(h * 0.65).toFixed(1)}" x2="${(w - 12).toFixed(1)}" y2="${(h * 0.65).toFixed(1)}" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+  </g>`;
+}
+
+function renderWorktreeIcon(color, x, y, scale = 1.5) {
+  return `<g transform="translate(${x},${y}) scale(${scale})">
+    <circle cx="8" cy="6" r="4.2" fill="none" stroke="${color}" stroke-width="2.6"/>
+    <circle cx="8" cy="26" r="4.2" fill="${color}"/>
+    <circle cx="24" cy="14" r="4.2" fill="none" stroke="${color}" stroke-width="2.6"/>
+    <path d="M8 10 V22 M8 18 C8 14 24 18 24 18" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+  </g>`;
 }
 
 function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
@@ -117,6 +173,7 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
   const mode = options?.mode || 'slot';
   const badge = options?.badge || '';
   const alert = options?.alert ? '1' : '0';
+  const flash = options?.flash ? '1' : '0';
   if (offline) return `offline:${st}:${mode}:${slot}`;
   if (!agent) return `empty:${st}:${mode}:${slot}:${badge}`;
   return [
@@ -125,6 +182,7 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
     slot,
     badge,
     alert,
+    flash,
     agent.paneId,
     agent.agent,
     agent.status,
@@ -133,270 +191,450 @@ function renderKey(agent, slot, offline = false, style = DEFAULT_STYLE, options 
   ].join('|');
 }
 
-function renderFlood(agent) {
-  const themes = {
-    WAIT: { bg: '#431407', accent: '#F97316', text: '#FFF7ED' },
-    DONE: { bg: '#042F2E', accent: '#14B8A6', text: '#F0FDFA' },
-    RUN: { bg: '#422006', accent: '#EAB308', text: '#FEFCE8' },
-    IDLE: { bg: '#111827', accent: '#4B5563', text: '#9CA3AF' },
-    ERR: { bg: '#450A0A', accent: '#EF4444', text: '#FEF2F2' },
-  };
-  const t = themes[agent.status] || themes.IDLE;
-  const lines = wrapProject(agent.project, 10);
-  const yStart = lines.length === 1 ? 82 : 68;
-  const textEls = lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${t.text}" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800">${escapeXml(l)}</text>`,
-    )
-    .join('');
-  const focus = agent.focused
-    ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>`
-    : '';
+function renderOffline(style) {
+  const bg = style === 'crt' ? '#040905' : style === 'minimal' ? '#000000' : '#0A0B0F';
+  const fg = style === 'crt' ? '#166534' : '#64748B';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="${t.bg}"/>
-  <rect x="12" y="12" width="66" height="24" rx="12" fill="${t.accent}"/>
-  <text x="45" y="29" text-anchor="middle" fill="#090D16" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">${escapeXml(agent.status)}</text>
-  <circle cx="122" cy="24" r="8" fill="${agentColor(agent.agent)}"/>
-  ${textEls}
-  <text x="72" y="130" text-anchor="middle" fill="${t.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" opacity="0.9">${escapeXml(String(agent.agent || 'agent').toUpperCase())}</text>
-  ${focus}
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="72" y="66" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="18" font-weight="800">HERDR</text>
+  <text x="72" y="94" text-anchor="middle" fill="#475569" font-family="${FONT_MONO}" font-size="16" font-weight="700">OFFLINE</text>
 </svg>`;
 }
 
+function renderEmpty(slot, style, options = null) {
+  const mode = options?.mode || 'slot';
+  const bg = style === 'crt' ? '#040905' : style === 'minimal' ? '#000000' : '#0A0B0F';
+  const stroke = style === 'crt' ? '#14532D' : '#1E293B';
+
+  if (mode === 'triage') {
+    const fg = style === 'crt' ? '#4ADE80' : '#2DD4BF';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+  <circle cx="72" cy="48" r="14" fill="${fg}" fill-opacity="0.2" stroke="${fg}" stroke-width="3"/>
+  <path d="M65 48 L70 53 L80 43" fill="none" stroke="${fg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="72" y="94" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="16" font-weight="800">ALL CLEAR</text>
+  <text x="72" y="118" text-anchor="middle" fill="#64748B" font-family="${FONT_MONO}" font-size="14" font-weight="700">0 WAIT</text>
+</svg>`;
+  }
+
+  if (mode === 'overflow') {
+    const fg = style === 'crt' ? '#166534' : '#64748B';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="${stroke}" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="72" y="68" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="17" font-weight="800">OVERFLOW</text>
+  <text x="72" y="94" text-anchor="middle" fill="#475569" font-family="${FONT_MONO}" font-size="16" font-weight="700">+0</text>
+</svg>`;
+  }
+
+  const fg = style === 'crt' ? '#166534' : '#334155';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
+  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="${stroke}" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="72" y="78" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="22" font-weight="800">SLOT ${escapeXml(slot)}</text>
+</svg>`;
+}
+
+// A. HERDR XL — Original Herdr monospace font + scaled-up status dot & word + big project name
 function renderHerdr(agent) {
-  const statusColors = {
-    WAIT: '#F97316',
-    DONE: '#5EEAD4',
-    RUN: '#FACC15',
-    IDLE: '#6B7280',
-    ERR: '#F87171',
-  };
-  const sc = statusColors[agent.status] || statusColors.IDLE;
-  const dot =
-    agent.status === 'IDLE'
-      ? `<circle cx="26" cy="28" r="8" fill="none" stroke="${sc}" stroke-width="3"/>`
-      : agent.status === 'RUN'
-        ? `<circle cx="26" cy="28" r="9" fill="none" stroke="${sc}" stroke-width="2.5"/><circle cx="26" cy="28" r="4.5" fill="${sc}"/>`
-        : `<circle cx="26" cy="28" r="8" fill="${sc}"/>`;
-  const lines = wrapProject(agent.project, 10);
-  const yStart = lines.length === 1 ? 82 : 68;
-  const textEls = lines
-    .map(
-      (l, i) =>
-        `<text x="16" y="${yStart + i * 25}" fill="${agent.status === 'IDLE' ? '#9CA3AF' : '#F9FAFB'}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">${escapeXml(l)}</text>`,
-    )
-    .join('');
+  const meta = getStatusMeta(agent.status);
+  const lines = wrapProjectName(agent.project, 10);
+  const fs = fitFontSize(lines, 22, 8, 18);
+  const y0 = lines.length === 1 ? 104 : 88;
+  const bg = agent.focused ? '#1A1B2E' : '#0A0B0F';
   const focus = agent.focused
-    ? `<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="#818CF8" stroke-width="4"/>`
+    ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#818CF8" stroke-width="4.5"/>'
     : '';
+  const els = lines
+    .map(
+      (line, i) =>
+        `<text x="16" y="${y0 + i * 28}" fill="#F9FAFB" font-family="${FONT_MONO}" font-size="${fs}" font-weight="700">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="${agent.focused ? '#1A1B2E' : '#0A0B0F'}"/>
-  ${dot}
-  <text x="44" y="33" fill="${sc}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">${escapeXml(String(agent.status || 'IDLE').toLowerCase())}</text>
-  ${textEls}
-  <text x="16" y="128" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">${escapeXml(agent.agent)}</text>
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
+  ${renderHerdrDot(agent.status, meta.color, 26, 30, 10)}
+  <text x="45" y="38" fill="${meta.color}" font-family="${FONT_MONO}" font-size="22" font-weight="700">${escapeXml(agent.status.toLowerCase())}</text>
+  ${els}
   ${focus}
 </svg>`;
 }
 
-function renderPop(agent) {
-  const themes = {
-    WAIT: { bg: '#F97316', fg: '#090D16', sub: '#431407' },
-    DONE: { bg: '#14B8A6', fg: '#042F2E', sub: '#115E59' },
-    ERR: { bg: '#EF4444', fg: '#FFFFFF', sub: '#FEE2E2' },
-    RUN: { bg: '#18181B', fg: '#FEF08A', sub: '#EAB308' },
-    IDLE: { bg: '#111827', fg: '#6B7280', sub: '#4B5563' },
-  };
-  const t = themes[agent.status] || themes.IDLE;
-  const lines = wrapProject(agent.project, 10);
-  const yStart = lines.length === 1 ? 80 : 66;
-  const textEls = lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${t.fg}" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="900">${escapeXml(l)}</text>`,
-    )
-    .join('');
-  const runBar =
-    agent.status === 'RUN'
-      ? `<rect x="16" y="120" width="112" height="8" rx="4" fill="#27272A"/><rect x="16" y="120" width="68" height="8" rx="4" fill="#EAB308"/>`
-      : '';
-  const border = agent.focused
-    ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>`
-    : agent.status === 'RUN'
-      ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#EAB308" stroke-width="3"/>`
-      : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="${t.bg}"/>
-  <text x="14" y="26" fill="${t.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="900">${escapeXml(agent.status)}</text>
-  <text x="130" y="26" text-anchor="end" fill="${t.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800">${escapeXml(String(agent.agent || 'agent').toUpperCase())}</text>
-  ${textEls}
-  ${runBar}
-  ${border}
-</svg>`;
-}
-
-function renderCockpit(agent, slot) {
-  const sc =
-    {
-      WAIT: '#F97316',
-      DONE: '#14B8A6',
-      RUN: '#EAB308',
-      IDLE: '#334155',
-      ERR: '#EF4444',
-    }[agent.status] || '#334155';
-  const lines = wrapProject(agent.project, 10);
-  const yStart = lines.length === 1 ? 86 : 72;
-  const textEls = lines
-    .map(
-      (l, i) =>
-        `<text x="72" y="${yStart + i * 25}" text-anchor="middle" fill="${agent.status === 'IDLE' ? '#94A3B8' : '#F8FAFC'}" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">${escapeXml(l)}</text>`,
-    )
-    .join('');
+// B. SIGNAL BAND — Full-width colored header band + big centered name + bottom agent color strip
+function renderSignal(agent) {
+  const meta = getStatusMeta(agent.status);
+  const am = getAgentMeta(agent.agent);
+  const lines = wrapProjectName(agent.project, 10);
+  const fs = fitFontSize(lines, 24, 8, 19);
+  const y0 = lines.length === 1 ? 98 : 84;
   const focus = agent.focused
-    ? `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#E2E8F0" stroke-width="4"/>`
+    ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>'
     : '';
-  const slotLabel = String(slot).padStart(2, '0');
+  const els = lines
+    .map(
+      (line, i) =>
+        `<text x="72" y="${y0 + i * 28}" text-anchor="middle" fill="#F8FAFC" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#0B0F17"/>
-  <rect x="18" y="10" width="108" height="8" rx="4" fill="${sc}"/>
-  <text x="16" y="38" fill="#64748B" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">${escapeXml(String(agent.agent || 'agent').toUpperCase())}</text>
-  <text x="128" y="38" text-anchor="end" fill="${sc}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">${escapeXml(agent.status)}</text>
-  ${textEls}
-  <text x="128" y="132" text-anchor="end" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="700">${slotLabel}</text>
+  <rect width="144" height="144" rx="16" fill="#0A0D14"/>
+  <path d="M0 16 Q0 0 16 0 H128 Q144 0 144 16 V44 H0 Z" fill="${meta.color}"/>
+  <text x="72" y="31" text-anchor="middle" fill="${meta.popFg === '#FEF08A' ? '#090D16' : meta.popFg}" font-family="${FONT_SANS}" font-size="21" font-weight="900" letter-spacing="0.5">${escapeXml(agent.status)}</text>
+  ${els}
+  <rect x="20" y="130" width="104" height="7" rx="3.5" fill="${am.color}"/>
   ${focus}
 </svg>`;
 }
 
-function renderCrt(agent) {
-  const themes = {
-    WAIT: { fg: '#FFB000', glyph: '[!]' },
-    DONE: { fg: '#33FF99', glyph: '[✓]' },
-    RUN: { fg: '#FFE066', glyph: '[~]' },
-    IDLE: { fg: '#3B6E52', glyph: '[·]' },
-    ERR: { fg: '#FF5555', glyph: '[X]' },
-  };
-  const t = themes[agent.status] || themes.IDLE;
-  const lines = wrapProject(agent.project, 10);
-  const yStart = lines.length === 1 ? 84 : 70;
-  const textEls = lines
-    .map(
-      (l, i) =>
-        `<text x="14" y="${yStart + i * 24}" fill="${t.fg}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="19" font-weight="700">${escapeXml(l)}</text>`,
-    )
-    .join('');
+// C. FLOOD 2.0 — Full-bleed color flood + unified status badge icon + heavy centered name
+function renderFlood(agent) {
+  const meta = getStatusMeta(agent.status);
+  const lines = wrapProjectName(agent.project, 10);
+  const fs = fitFontSize(lines, 24, 8, 19);
+  const y0 = lines.length === 1 ? 106 : 90;
   const focus = agent.focused
-    ? `<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="${t.fg}" stroke-width="3"/>`
+    ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="6"/>'
     : '';
+  const els = lines
+    .map(
+      (line, i) =>
+        `<text x="72" y="${y0 + i * 28}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#07110C"/>
-  <text x="14" y="30" fill="${t.fg}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="800">${t.glyph} ${escapeXml(agent.status)}</text>
-  ${textEls}
-  <text x="14" y="130" fill="${t.fg}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.65">&gt; ${escapeXml(agent.agent)}</text>
+  <rect width="144" height="144" rx="16" fill="${meta.bg}"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="${meta.color}" stroke-width="3" opacity="0.7"/>
+  ${renderStatusBadge(agent.status, meta.color, 32, 34, 15)}
+  <text x="56" y="42" fill="${meta.color}" font-family="${FONT_SANS}" font-size="22" font-weight="900">${escapeXml(agent.status)}</text>
+  ${els}
   ${focus}
 </svg>`;
 }
 
-function renderNeon(agent) {
-  const sc =
-    {
-      WAIT: '#FB923C',
-      DONE: '#2DD4BF',
-      RUN: '#FACC15',
-      IDLE: '#334155',
-      ERR: '#F87171',
-    }[agent.status] || '#334155';
-  const lines = wrapProject(agent.project, 10);
-  const yStart = lines.length === 1 ? 80 : 66;
-  const textEls = lines
+// D. HARDWARE MINIMAL — Pure black OLED + thick 11px left status rail + agent footer
+function renderMinimal(agent) {
+  const meta = getStatusMeta(agent.status);
+  const am = getAgentMeta(agent.agent);
+  const lines = wrapProjectName(agent.project, 9);
+  const fs = fitFontSize(lines, 24, 7, 18);
+  const y0 = lines.length === 1 ? 80 : 64;
+  const focus = agent.focused
+    ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="5"/>'
+    : '';
+  const els = lines
     .map(
-      (l, i) =>
-        `<text x="72" y="${yStart + i * 26}" text-anchor="middle" fill="${agent.status === 'IDLE' ? '#64748B' : '#FFFFFF'}" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">${escapeXml(l)}</text>`,
+      (line, i) =>
+        `<text x="30" y="${y0 + i * 28}" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
     )
-    .join('');
-  const borderW = agent.focused ? 6 : 3;
+    .join('\n  ');
+
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="#000000"/>
-  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="${sc}" stroke-width="${borderW}"/>
-  ${textEls}
-  <text x="72" y="124" text-anchor="middle" fill="${sc}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="800">${escapeXml(agent.status)} · ${escapeXml(agent.agent)}</text>
+  <rect x="8" y="14" width="11" height="116" rx="5.5" fill="${meta.color}"/>
+  ${els}
+  <circle cx="38" cy="118" r="7" fill="${am.color}"/>
+  <text x="52" y="124" fill="${am.color}" font-family="${FONT_MONO}" font-size="18" font-weight="800">${escapeXml(formatAgentLabel(agent.agent))}</text>
+  ${focus}
 </svg>`;
 }
 
-function renderBadgeOverlay(badge, alert = false) {
-  const text = String(badge || '');
-  if (!text) return '';
-  const width = Math.max(34, text.length * 9 + 16);
-  const x = 134 - width;
-  const stroke = alert ? '#F97316' : '#334155';
-  const textFill = alert ? '#FED7AA' : '#F8FAFC';
-  return `<rect x="${x}" y="10" width="${width}" height="22" rx="11" fill="#090D16" fill-opacity="0.88" stroke="${stroke}" stroke-width="1.5"/>
-  <text x="${x + width / 2}" y="25" text-anchor="middle" fill="${textFill}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="800">${escapeXml(text)}</text>`;
+// E. POP 2.0 — Saturated solid keycap + monochrome status badge + bold centered name
+function renderPop(agent) {
+  const meta = getStatusMeta(agent.status);
+  const isSolid = agent.status === 'WAIT' || agent.status === 'DONE' || agent.status === 'ERR';
+  const bg = isSolid ? meta.color : '#18181B';
+  const fg = isSolid ? meta.popFg : '#FEF08A';
+  const lines = wrapProjectName(agent.project, 10);
+  const fs = fitFontSize(lines, 25, 8, 19);
+  const y0 = lines.length === 1 ? 106 : 90;
+  const focus = agent.focused
+    ? '<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="#FFFFFF" stroke-width="6"/>'
+    : '';
+  const els = lines
+    .map(
+      (line, i) =>
+        `<text x="72" y="${y0 + i * 28}" text-anchor="middle" fill="${fg}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
+  ${renderStatusBadge(agent.status, fg, 30, 32, 13.5, bg, bg)}
+  <text x="52" y="40" fill="${fg}" font-family="${FONT_SANS}" font-size="22" font-weight="900" letter-spacing="0.4">${escapeXml(agent.status)}</text>
+  ${els}
+  ${focus}
+</svg>`;
+}
+
+// F. CRT BOLD — Oversized phosphor monospace with corner glyph
+function renderCrt(agent) {
+  const meta = getStatusMeta(agent.status);
+  const am = getAgentMeta(agent.agent);
+  const phosphor =
+    {
+      WAIT: '#FBBF24',
+      RUN: '#FEF08A',
+      DONE: '#4ADE80',
+      ERR: '#FB7185',
+      IDLE: '#4ADE80',
+    }[agent.status] || '#4ADE80';
+  const lines = wrapProjectName(agent.project, 10);
+  const fs = fitFontSize(lines, 22, 8, 18);
+  const y0 = lines.length === 1 ? 106 : 92;
+  const focus = agent.focused
+    ? `<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="${phosphor}" stroke-width="4"/>`
+    : '<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#14532D" stroke-width="2.5"/>';
+  const els = lines
+    .map(
+      (line, i) =>
+        `<text x="16" y="${y0 + i * 26}" fill="${phosphor}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#040905"/>
+  ${focus}
+  <text x="16" y="44" fill="${phosphor}" font-family="${FONT_MONO}" font-size="26" font-weight="900">${escapeXml(meta.sym)}</text>
+  <text x="128" y="42" text-anchor="end" fill="${phosphor}" opacity="0.7" font-family="${FONT_MONO}" font-size="18" font-weight="800">${escapeXml(am.short)}</text>
+  ${els}
+</svg>`;
+}
+
+// G. NEON XL — Pure dark OLED void + glowing colored neon outline + big status & name
+function renderNeon(agent) {
+  const meta = getStatusMeta(agent.status);
+  const neon = meta.neon;
+  const lines = wrapProjectName(agent.project, 10);
+  const fs = fitFontSize(lines, 23, 8, 18);
+  const y0 = lines.length === 1 ? 104 : 88;
+  const border = agent.focused
+    ? '<rect x="4" y="4" width="136" height="136" rx="14" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>'
+    : `<rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${neon}" stroke-opacity="0.28" stroke-width="9"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${neon}" stroke-width="3.5"/>`;
+  const els = lines
+    .map(
+      (line, i) =>
+        `<text x="18" y="${y0 + i * 28}" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(line)}</text>`,
+    )
+    .join('\n  ');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#05050A"/>
+  ${border}
+  ${renderHerdrDot(agent.status, neon, 28, 32, 10)}
+  <text x="47" y="40" fill="${neon}" font-family="${FONT_MONO}" font-size="22" font-weight="800">${escapeXml(agent.status.toLowerCase())}</text>
+  ${els}
+</svg>`;
+}
+
+function renderBadgeOverlay(badge, alert) {
+  if (!badge) return '';
+  const text = String(badge);
+  const w = Math.max(36, text.length * 10 + 16);
+  const x = 136 - w;
+  const bg = alert ? '#F97316' : '#0F172A';
+  const stroke = alert ? '#FFEDD5' : '#475569';
+  const fg = alert ? '#090D16' : '#F8FAFC';
+  return `<g>
+    <rect x="${x}" y="8" width="${w}" height="24" rx="12" fill="${bg}" stroke="${stroke}" stroke-width="2"/>
+    <text x="${x + w / 2}" y="24" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="13" font-weight="900">${escapeXml(text)}</text>
+  </g>`;
 }
 
 function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
-  const mode = options?.mode || 'slot';
-
-  if (offline) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#111827"/>
-  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="6 4"/>
-  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">HERDR</text>
-  <text x="72" y="90" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">OFFLINE</text>
-</svg>`;
-  }
-
-  if (!agent) {
-    if (mode === 'triage') {
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#071514"/>
-  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#134E4A" stroke-width="2" stroke-dasharray="4 4"/>
-  <text x="72" y="68" text-anchor="middle" fill="#5EEAD4" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">ALL CLEAR</text>
-  <text x="72" y="92" text-anchor="middle" fill="#2DD4BF" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" opacity="0.7">0 WAIT</text>
-</svg>`;
-    }
-    if (mode === 'overflow') {
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#0B101B"/>
-  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
-  <text x="72" y="68" text-anchor="middle" fill="#475569" font-family="ui-monospace, SFMono-Regular, monospace" font-size="14" font-weight="700">OVERFLOW</text>
-  <text x="72" y="92" text-anchor="middle" fill="#334155" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13">+0</text>
-</svg>`;
-    }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#0B101B"/>
-  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="#1E293B" stroke-width="2" stroke-dasharray="4 4"/>
-  <text x="72" y="80" text-anchor="middle" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">#${slot}</text>
-</svg>`;
-  }
-
   const st = normalizeStyle(style);
+  if (offline) return renderOffline(st);
+  if (!agent) return renderEmpty(slot, st, options);
+
   let svg;
-  if (st === 'herdr') svg = renderHerdr(agent);
+  if (st === 'signal') svg = renderSignal(agent);
+  else if (st === 'flood') svg = renderFlood(agent);
+  else if (st === 'minimal') svg = renderMinimal(agent);
   else if (st === 'pop') svg = renderPop(agent);
-  else if (st === 'cockpit') svg = renderCockpit(agent, slot);
   else if (st === 'crt') svg = renderCrt(agent);
   else if (st === 'neon') svg = renderNeon(agent);
-  else svg = renderFlood(agent);
+  else svg = renderHerdr(agent);
 
   const overlay = renderBadgeOverlay(options?.badge, options?.alert);
   if (overlay) {
     svg = svg.replace('</svg>', `  ${overlay}\n</svg>`);
   }
+  if (options?.flash) {
+    const flashColor = getStatusMeta(agent.status).color || '#FFFFFF';
+    const flashEl = `<rect width="144" height="144" rx="16" fill="${flashColor}" fill-opacity="0.32"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FFFFFF" stroke-width="6"/>`;
+    svg = svg.replace('</svg>', `  ${flashEl}\n</svg>`);
+  }
   return svg;
 }
 
-function renderTileDataUri(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
-  const svg = renderTileSvg(agent, slot, offline, style, options);
-  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+function renderSummaryKey(counts, offline = false, style = DEFAULT_STYLE) {
+  const st = normalizeStyle(style);
+  if (offline) return `summary:offline:${st}`;
+  const c = counts || {};
+  return `summary:${st}:${c.wait || 0}:${c.run || 0}:${c.done || 0}:${c.err || 0}:${c.total || 0}`;
 }
 
-function resolveSplitTitle(config) {
-  const customLabel = String(config?.label || '').trim();
-  if (customLabel) {
-    return customLabel.length > 10 ? `${customLabel.slice(0, 9)}…` : customLabel;
+function renderSummarySvg(counts, offline = false, style = DEFAULT_STYLE) {
+  const st = normalizeStyle(style);
+  if (offline) return renderOffline(st);
+
+  const wait = counts?.wait || 0;
+  const run = counts?.run || 0;
+  const done = counts?.done || 0;
+  const err = counts?.err || 0;
+  const attentionColor = wait > 0 ? '#F97316' : err > 0 ? '#EF4444' : '#1E293B';
+
+  if (st === 'signal') {
+    const cells = [
+      { v: wait, c: '#F97316', x: 8, y: 8 },
+      { v: run, c: '#FACC15', x: 75, y: 8 },
+      { v: done, c: '#2DD4BF', x: 8, y: 75 },
+      { v: err, c: '#EF4444', x: 75, y: 75 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0D14"/>
+  ${cells
+    .map(
+      (
+        c,
+      ) => `<rect x="${c.x}" y="${c.y}" width="61" height="61" rx="12" fill="${c.c}" fill-opacity="0.18" stroke="${c.c}" stroke-width="3"/>
+  <text x="${c.x + 30.5}" y="${c.y + 42}" text-anchor="middle" fill="${c.c}" font-family="${FONT_SANS}" font-size="32" font-weight="900">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
   }
+
+  if (st === 'flood') {
+    const cells = [
+      { v: wait, c: '#F97316', bg: '#431407', x: 8, y: 8 },
+      { v: run, c: '#FACC15', bg: '#422006', x: 75, y: 8 },
+      { v: done, c: '#2DD4BF', bg: '#042F2E', x: 8, y: 75 },
+      { v: err, c: '#EF4444', bg: '#450A0A', x: 75, y: 75 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#090D16"/>
+  ${cells
+    .map(
+      (c) => `<rect x="${c.x}" y="${c.y}" width="61" height="61" rx="12" fill="${c.bg}"/>
+  <text x="${c.x + 30.5}" y="${c.y + 43}" text-anchor="middle" fill="${c.c}" font-family="${FONT_SANS}" font-size="34" font-weight="900">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+  }
+
+  if (st === 'minimal') {
+    const cells = [
+      { v: wait, c: '#F97316', x: 38, y: 54 },
+      { v: run, c: '#FACC15', x: 106, y: 54 },
+      { v: done, c: '#2DD4BF', x: 38, y: 118 },
+      { v: err, c: '#EF4444', x: 106, y: 118 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="3" y="3" width="138" height="138" rx="13" fill="none" stroke="${attentionColor}" stroke-width="3.5"/>
+  <line x1="72" y1="14" x2="72" y2="130" stroke="#1E293B" stroke-width="2"/>
+  <line x1="14" y1="72" x2="130" y2="72" stroke="#1E293B" stroke-width="2"/>
+  ${cells
+    .map(
+      (c) =>
+        `<text x="${c.x}" y="${c.y}" text-anchor="middle" fill="${c.c}" font-family="${FONT_MONO}" font-size="38" font-weight="900">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+  }
+
+  if (st === 'pop') {
+    const cells = [
+      { v: wait, bg: '#F97316', fg: '#090D16', x: 8, y: 8 },
+      { v: run, bg: '#FACC15', fg: '#090D16', x: 75, y: 8 },
+      { v: done, bg: '#14B8A6', fg: '#042F2E', x: 8, y: 75 },
+      { v: err, bg: '#EF4444', fg: '#FFFFFF', x: 75, y: 75 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#090D16"/>
+  ${cells
+    .map(
+      (c) => `<rect x="${c.x}" y="${c.y}" width="61" height="61" rx="12" fill="${c.bg}"/>
+  <text x="${c.x + 30.5}" y="${c.y + 43}" text-anchor="middle" fill="${c.fg}" font-family="${FONT_SANS}" font-size="34" font-weight="900">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+  }
+
+  if (st === 'crt') {
+    const crtBorder = wait > 0 ? '#FBBF24' : err > 0 ? '#FB7185' : '#166534';
+    const cells = [
+      { sym: '!', v: wait, c: '#FBBF24', x: 18, y: 52 },
+      { sym: '~', v: run, c: '#FEF08A', x: 82, y: 52 },
+      { sym: '✓', v: done, c: '#4ADE80', x: 18, y: 112 },
+      { sym: '✕', v: err, c: '#FB7185', x: 82, y: 112 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#040905"/>
+  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="${crtBorder}" stroke-width="3"/>
+  ${cells
+    .map(
+      (c) =>
+        `<text x="${c.x}" y="${c.y}" fill="${c.c}" font-family="${FONT_MONO}" font-size="28" font-weight="900">${c.sym}${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+  }
+
+  if (st === 'neon') {
+    const neonBorder = wait > 0 ? '#FF6B00' : err > 0 ? '#FF2E5B' : '#00F5D4';
+    const cells = [
+      { v: wait, c: '#FF6B00', st: 'WAIT', x: 12, y: 12 },
+      { v: run, c: '#FFE600', st: 'RUN', x: 74, y: 12 },
+      { v: done, c: '#00F5D4', st: 'DONE', x: 12, y: 74 },
+      { v: err, c: '#FF2E5B', st: 'ERR', x: 74, y: 74 },
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#05050A"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${neonBorder}" stroke-opacity="0.26" stroke-width="9"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${neonBorder}" stroke-width="3.5"/>
+  ${cells
+    .map(
+      (c) => `<rect x="${c.x}" y="${c.y}" width="58" height="58" rx="10" fill="#0D101B"/>
+  ${renderStatusBadge(c.st, c.c, c.x + 17, c.y + 29, 9)}
+  <text x="${c.x + 41}" y="${c.y + 38}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="25" font-weight="900">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+  }
+
+  // Default: A. Herdr XL (dots matching Herdr agent tiles + big monospace numbers)
+  const cells = [
+    { v: wait, c: '#F97316', st: 'WAIT', x: 10, y: 10 },
+    { v: run, c: '#FACC15', st: 'RUN', x: 75, y: 10 },
+    { v: done, c: '#2DD4BF', st: 'DONE', x: 10, y: 75 },
+    { v: err, c: '#EF4444', st: 'ERR', x: 75, y: 75 },
+  ];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="${attentionColor}" stroke-width="3"/>
+  ${cells
+    .map(
+      (c) => `<rect x="${c.x}" y="${c.y}" width="59" height="59" rx="11" fill="#111827"/>
+  ${renderHerdrDot(c.st, c.c, c.x + 17, c.y + 30, 8)}
+  <text x="${c.x + 42}" y="${c.y + 39}" text-anchor="middle" fill="#F9FAFB" font-family="${FONT_MONO}" font-size="25" font-weight="800">${c.v}</text>`,
+    )
+    .join('\n  ')}
+</svg>`;
+}
+
+function deriveSplitLabel(config) {
+  const custom = String(config?.label || '').trim();
+  if (custom) return custom.length > 10 ? `${custom.slice(0, 9)}…` : custom;
+
   if (config?.preset === 'hunk') return 'HUNK';
+
   const cmd = String(config?.command || '').trim();
   if (cmd) {
     const match = cmd.match(/^"([^"]+)"|^'([^']+)'|^(\S+)/);
@@ -405,68 +643,19 @@ function resolveSplitTitle(config) {
     const upper = base.toUpperCase();
     return upper.length > 10 ? `${upper.slice(0, 9)}…` : upper;
   }
+
   return config?.direction === 'down' ? 'SPLIT ↓' : 'SPLIT →';
-}
-
-function resolveSplitSubtitle(config) {
-  if (config?.preset === 'hunk') return 'diff · watch';
-  const cmd = String(config?.command || '').trim();
-  if (cmd) return config?.direction === 'down' ? 'split down' : 'split right';
-  return config?.direction === 'down' ? 'horizontal' : 'vertical';
-}
-
-function renderSplitIcon(direction, color, x = 52, y = 20) {
-  if (direction === 'down') {
-    return `<g transform="translate(${x}, ${y})">
-    <rect x="0" y="0" width="40" height="30" rx="5" fill="none" stroke="${color}" stroke-width="2.5"/>
-    <line x1="2" y1="15" x2="38" y2="15" stroke="${color}" stroke-width="2"/>
-    <rect x="4" y="18" width="32" height="8" rx="2" fill="${color}" fill-opacity="0.35"/>
-  </g>`;
-  }
-  return `<g transform="translate(${x}, ${y})">
-    <rect x="0" y="0" width="40" height="30" rx="5" fill="none" stroke="${color}" stroke-width="2.5"/>
-    <line x1="20" y1="2" x2="20" y2="28" stroke="${color}" stroke-width="2"/>
-    <rect x="23" y="4" width="13" height="22" rx="2" fill="${color}" fill-opacity="0.35"/>
-  </g>`;
-}
-
-function renderWorktreeIcon(color, x = 56, y = 18) {
-  return `<g transform="translate(${x}, ${y})">
-    <circle cx="8" cy="6" r="4" fill="none" stroke="${color}" stroke-width="2.5"/>
-    <circle cx="8" cy="26" r="4" fill="${color}"/>
-    <circle cx="24" cy="14" r="4" fill="none" stroke="${color}" stroke-width="2.5"/>
-    <path d="M8 10 V22 M8 18 C8 14 24 18 24 18" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
-  </g>`;
-}
-
-function renderFeedbackOverlay(feedback) {
-  if (feedback !== 'ok' && feedback !== 'err') return '';
-  const isOk = feedback === 'ok';
-  const stroke = isOk ? '#10B981' : '#EF4444';
-  const bg = isOk ? '#064E3B' : '#7F1D1D';
-  const fg = isOk ? '#A7F3D0' : '#FECACA';
-  const text = isOk ? 'OK' : 'ERR';
-  return `<rect x="3" y="3" width="138" height="138" rx="14" fill="none" stroke="${stroke}" stroke-width="4.5"/>
-  <rect x="92" y="10" width="42" height="22" rx="11" fill="${bg}" stroke="${stroke}" stroke-width="1.5"/>
-  <text x="113" y="25" text-anchor="middle" fill="${fg}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800">${text}</text>`;
 }
 
 function renderWorkflowKey(config, state, offline = false, style = DEFAULT_STYLE) {
   const st = normalizeStyle(style);
   const kind = config?.kind === 'worktree' ? 'worktree' : 'split';
-  if (offline) return `offline:${st}:workflow:${kind}`;
   const ready = state?.ready ? '1' : '0';
   const feedback = state?.feedback || '';
+  if (offline) return `workflow:offline:${st}:${kind}`;
   if (kind === 'worktree') {
-    return [
-      'workflow',
-      st,
-      'worktree',
-      ready,
-      feedback,
-      String(state?.workspaceLabel || ''),
-      String(config?.base || ''),
-    ].join('|');
+    const space = String(state?.workspaceLabel || '');
+    return ['workflow', st, 'worktree', ready, feedback, space].join('|');
   }
   return [
     'workflow',
@@ -482,123 +671,181 @@ function renderWorkflowKey(config, state, offline = false, style = DEFAULT_STYLE
   ].join('|');
 }
 
+function renderFeedbackOverlay(feedback) {
+  if (feedback !== 'ok' && feedback !== 'err') return '';
+  const color = feedback === 'ok' ? '#10B981' : '#EF4444';
+  const text = feedback === 'ok' ? 'OK' : 'ERR';
+  return `<rect x="4" y="4" width="136" height="136" rx="14" fill="none" stroke="${color}" stroke-width="5"/>
+  <rect x="88" y="10" width="46" height="24" rx="12" fill="${color}"/>
+  <text x="111" y="26" text-anchor="middle" fill="#090D16" font-family="${FONT_MONO}" font-size="13" font-weight="900">${text}</text>`;
+}
+
 function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE) {
-  if (offline) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="#111827"/>
-  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#374151" stroke-width="2" stroke-dasharray="6 4"/>
-  <text x="72" y="66" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">HERDR</text>
-  <text x="72" y="90" text-anchor="middle" fill="#9CA3AF" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600">OFFLINE</text>
-</svg>`;
-  }
-
   const st = normalizeStyle(style);
-  const kind = config?.kind === 'worktree' ? 'worktree' : 'split';
-  const ready = Boolean(state?.ready);
-  const feedback = state?.feedback || '';
-  const isWorktree = kind === 'worktree';
+  if (offline) return renderOffline(st);
+
+  const isWorktree = config?.kind === 'worktree';
   const isHunk = !isWorktree && config?.preset === 'hunk';
+  const direction = config?.direction === 'down' ? 'down' : 'right';
+  const ready = state?.ready !== false;
+  const feedback = state?.feedback || '';
+  const dimOpacity = ready ? '1' : '0.42';
 
-  const palettes = {
-    herdr: {
-      bg: '#0A0B0F',
-      accent: isWorktree ? '#A78BFA' : isHunk ? '#2DD4BF' : '#38BDF8',
-      fg: '#F9FAFB',
-      sub: '#94A3B8',
-      border: '#1E293B',
-      font: 'ui-monospace, SFMono-Regular, monospace',
-    },
-    flood: {
-      bg: isWorktree ? '#2E1065' : isHunk ? '#042F2E' : '#082F49',
-      accent: isWorktree ? '#C4B5FD' : isHunk ? '#5EEAD4' : '#7DD3FC',
-      fg: '#F8FAFC',
-      sub: isWorktree ? '#DDD6FE' : isHunk ? '#99F6E4' : '#BAE6FD',
-      border: 'none',
-      font: 'system-ui, -apple-system, sans-serif',
-    },
-    pop: {
-      bg: ready ? (isWorktree ? '#7C3AED' : isHunk ? '#0D9488' : '#0284C7') : '#111827',
-      accent: ready ? '#FFFFFF' : '#64748B',
-      fg: ready ? '#FFFFFF' : '#94A3B8',
-      sub: ready ? '#E0F2FE' : '#64748B',
-      border: 'none',
-      font: 'system-ui, -apple-system, sans-serif',
-    },
-    cockpit: {
-      bg: '#0B0F17',
-      accent: isWorktree ? '#A78BFA' : isHunk ? '#14B8A6' : '#38BDF8',
-      fg: '#F8FAFC',
-      sub: '#64748B',
-      border: '#1E293B',
-      font: 'ui-monospace, SFMono-Regular, monospace',
-    },
-    crt: {
-      bg: '#07110C',
-      accent: isWorktree ? '#5EEAD4' : '#33FF99',
-      fg: isWorktree ? '#5EEAD4' : '#33FF99',
-      sub: '#3B6E52',
-      border: '#14532D',
-      font: 'ui-monospace, SFMono-Regular, monospace',
-    },
-    neon: {
-      bg: '#000000',
-      accent: isWorktree ? '#C084FC' : isHunk ? '#2DD4BF' : '#38BDF8',
-      fg: '#FFFFFF',
-      sub: isWorktree ? '#C084FC' : isHunk ? '#2DD4BF' : '#38BDF8',
-      border: isWorktree ? '#C084FC' : isHunk ? '#2DD4BF' : '#38BDF8',
-      font: 'system-ui, -apple-system, sans-serif',
-    },
-  };
-
-  const p = palettes[st] || palettes.herdr;
-  const dimOpacity = ready ? '1' : '0.45';
-  const strokeColor = ready ? p.accent : '#475569';
-  const fgColor = ready ? p.fg : '#94A3B8';
-  const subColor = ready ? p.sub : '#64748B';
-
+  let bg = '#0A0B0F';
   let chrome = '';
-  if (st === 'cockpit') {
-    chrome = `<rect x="18" y="10" width="108" height="7" rx="3.5" fill="${strokeColor}"/>`;
-  } else if (st === 'neon') {
-    chrome = `<rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="${strokeColor}" stroke-width="3"/>`;
-  } else if (p.border !== 'none') {
-    chrome = `<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="${p.border}" stroke-width="2"/>`;
-  }
-
   let body = '';
+  let accentColor = isWorktree ? '#A78BFA' : isHunk ? '#2DD4BF' : '#38BDF8';
+
   if (isWorktree) {
-    const iconY = st === 'cockpit' ? 24 : 18;
-    const spaceRaw = String(state?.workspaceLabel || '').trim();
-    const spaceLines = spaceRaw ? wrapProject(spaceRaw, 11) : ['NO SPACE'];
-    const spaceY = spaceLines.length === 1 ? 108 : 96;
-    const spaceEls = spaceLines
-      .map(
-        (line, idx) =>
-          `<text x="72" y="${spaceY + idx * 18}" text-anchor="middle" fill="${spaceRaw ? fgColor : subColor}" font-family="${p.font}" font-size="15" font-weight="800">${escapeXml(line)}</text>`,
-      )
-      .join('\n  ');
-    const tag = st === 'crt' ? '[+] WORKTREE' : 'WORKTREE';
-    body = `${renderWorktreeIcon(strokeColor, 56, iconY)}
-  <text x="72" y="${iconY + 50}" text-anchor="middle" fill="${strokeColor}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="800" letter-spacing="0.6">${tag}</text>
-  ${spaceEls}`;
+    const space = String(state?.workspaceLabel || '').trim();
+    const lines = space ? wrapProjectName(space, 10) : ['NO SPACE'];
+    const fs = fitFontSize(lines, 21, 8, 17);
+    const y0 = lines.length === 1 ? 112 : 98;
+
+    if (st === 'signal') {
+      bg = '#0A0D14';
+      accentColor = '#A78BFA';
+      const sigY0 = lines.length === 1 ? 98 : 84;
+      body = `<path d="M0 16 Q0 0 16 0 H128 Q144 0 144 16 V44 H0 Z" fill="#7C3AED"/>
+  <text x="72" y="30" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="20" font-weight="900">+ WT</text>
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${sigY0 + i * 26}" text-anchor="middle" fill="${space ? '#F8FAFC' : '#94A3B8'}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    } else if (st === 'flood') {
+      bg = '#2E1065';
+      accentColor = '#DDD6FE';
+      body = `${renderWorktreeIcon('#DDD6FE', 48, 12, 1.5)}
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${y0 + i * 26}" text-anchor="middle" fill="${space ? '#FAF5FF' : '#C4B5FD'}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    } else if (st === 'minimal') {
+      bg = '#000000';
+      accentColor = '#A78BFA';
+      chrome =
+        '<rect x="3" y="3" width="138" height="138" rx="13" fill="none" stroke="#A78BFA" stroke-width="3.5"/>';
+      body = `${renderWorktreeIcon('#A78BFA', 48, 12, 1.5)}
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${y0 + i * 25}" text-anchor="middle" fill="${space ? '#FFFFFF' : '#94A3B8'}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    } else if (st === 'pop') {
+      bg = '#7C3AED';
+      accentColor = '#FFFFFF';
+      body = `${renderWorktreeIcon('#FFFFFF', 48, 12, 1.5)}
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${y0 + i * 26}" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${fs}" font-weight="900">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    } else if (st === 'crt') {
+      bg = '#040905';
+      accentColor = '#4ADE80';
+      chrome =
+        '<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#166534" stroke-width="2.5"/>';
+      body = `${renderWorktreeIcon('#4ADE80', 48, 12, 1.5)}
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${y0 + i * 24}" text-anchor="middle" fill="${space ? '#4ADE80' : '#166534'}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    } else if (st === 'neon') {
+      bg = '#05050A';
+      accentColor = '#C084FC';
+      chrome = `<rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#C084FC" stroke-opacity="0.26" stroke-width="9"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#C084FC" stroke-width="3.5"/>`;
+      body = `${renderWorktreeIcon('#C084FC', 48, 16, 1.45)}
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${y0 + i * 24}" text-anchor="middle" fill="${space ? '#FFFFFF' : '#94A3B8'}" font-family="${FONT_SANS}" font-size="${fs}" font-weight="800">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    } else {
+      // A. Herdr XL
+      bg = '#0A0B0F';
+      accentColor = '#A78BFA';
+      chrome =
+        '<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="#3B0764" stroke-width="2.5"/>';
+      body = `${renderWorktreeIcon('#A78BFA', 48, 14, 1.5)}
+  ${lines
+    .map(
+      (l, i) =>
+        `<text x="72" y="${y0 + i * 24}" text-anchor="middle" fill="${space ? '#F9FAFB' : '#64748B'}" font-family="${FONT_MONO}" font-size="${fs}" font-weight="700">${escapeXml(l)}</text>`,
+    )
+    .join('\n  ')}`;
+    }
   } else {
-    const iconY = st === 'cockpit' ? 26 : 22;
-    const title = resolveSplitTitle(config);
-    const subtitle = resolveSplitSubtitle(config);
-    const crtPrefix = st === 'crt' ? '> ' : '';
-    body = `${renderSplitIcon(config?.direction === 'down' ? 'down' : 'right', strokeColor, 52, iconY)}
-  <text x="72" y="88" text-anchor="middle" fill="${fgColor}" font-family="${p.font}" font-size="20" font-weight="800">${escapeXml(title)}</text>
-  <text x="72" y="116" text-anchor="middle" fill="${subColor}" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12" font-weight="700">${escapeXml(`${crtPrefix}${subtitle}`)}</text>`;
+    const label = deriveSplitLabel(config);
+    const labelFs = label.length > 7 ? 20 : 23;
+    const renderIcon = (color, x, y, w, h) =>
+      isHunk ? renderHunkIcon(color, x, y, w, h) : renderSplitIcon(direction, color, x, y, w, h);
+
+    if (st === 'signal') {
+      bg = '#0A0D14';
+      accentColor = isHunk ? '#2DD4BF' : '#38BDF8';
+      const headerBg = isHunk ? '#0D9488' : '#0284C7';
+      body = `<path d="M0 16 Q0 0 16 0 H128 Q144 0 144 16 V44 H0 Z" fill="${headerBg}"/>
+  <text x="72" y="30" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="20" font-weight="900">${escapeXml(label)}</text>
+  ${renderIcon(accentColor, 36, 62, 72, 52)}`;
+    } else if (st === 'flood') {
+      bg = isHunk ? '#042F2E' : '#082F49';
+      accentColor = isHunk ? '#5EEAD4' : '#7DD3FC';
+      body = `${renderIcon(accentColor, 36, 22, 72, 54)}
+  <text x="72" y="118" text-anchor="middle" fill="#F0F9FF" font-family="${FONT_SANS}" font-size="${labelFs}" font-weight="900">${escapeXml(label)}</text>`;
+    } else if (st === 'minimal') {
+      bg = '#000000';
+      accentColor = isHunk ? '#2DD4BF' : '#38BDF8';
+      chrome = `<rect x="3" y="3" width="138" height="138" rx="13" fill="none" stroke="${accentColor}" stroke-width="3.5"/>`;
+      body = `${renderIcon(accentColor, 32, 30, 80, 62)}
+  <text x="72" y="124" text-anchor="middle" fill="${accentColor}" font-family="${FONT_MONO}" font-size="19" font-weight="800">${escapeXml(label)}</text>`;
+    } else if (st === 'pop') {
+      bg = isHunk ? '#0D9488' : '#0284C7';
+      accentColor = '#FFFFFF';
+      body = `${renderIcon('#FFFFFF', 36, 20, 72, 54)}
+  <text x="72" y="118" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${labelFs + 1}" font-weight="900">${escapeXml(label)}</text>`;
+    } else if (st === 'crt') {
+      bg = '#040905';
+      accentColor = '#4ADE80';
+      chrome =
+        '<rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#166534" stroke-width="2.5"/>';
+      body = `${renderIcon('#4ADE80', 36, 22, 72, 52)}
+  <text x="72" y="116" text-anchor="middle" fill="#4ADE80" font-family="${FONT_MONO}" font-size="${labelFs}" font-weight="900">${escapeXml(label)}</text>`;
+    } else if (st === 'neon') {
+      bg = '#05050A';
+      accentColor = isHunk ? '#00F5D4' : '#00D4FF';
+      chrome = `<rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${accentColor}" stroke-opacity="0.26" stroke-width="9"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="${accentColor}" stroke-width="3.5"/>`;
+      body = `${renderIcon(accentColor, 36, 22, 72, 50)}
+  <text x="72" y="114" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="${labelFs}" font-weight="900">${escapeXml(label)}</text>`;
+    } else {
+      // A. Herdr XL
+      bg = '#0A0B0F';
+      accentColor = isHunk ? '#2DD4BF' : '#38BDF8';
+      const border = isHunk ? '#134E4A' : '#1E293B';
+      chrome = `<rect x="2" y="2" width="140" height="140" rx="14" fill="none" stroke="${border}" stroke-width="2.5"/>`;
+      body = `${renderIcon(accentColor, 36, 22, 72, 52)}
+  <text x="72" y="116" text-anchor="middle" fill="#F9FAFB" font-family="${FONT_MONO}" font-size="${labelFs}" font-weight="800">${escapeXml(label)}</text>`;
+    }
   }
 
   const feedbackEl = renderFeedbackOverlay(feedback);
   const openDotEl =
     !isWorktree && state?.hasOpenedPane && !feedback && ready
-      ? `<circle cx="126" cy="18" r="5" fill="${strokeColor}"/>`
+      ? `<circle cx="126" cy="18" r="5" fill="${accentColor}"/>`
       : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="${p.bg}"/>
+  <rect width="144" height="144" rx="16" fill="${bg}"/>
   ${chrome}
   <g opacity="${dimOpacity}">
   ${body}
@@ -606,6 +853,16 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
   ${openDotEl}
   ${feedbackEl}
 </svg>`;
+}
+
+function renderTileDataUri(agent, slot, offline = false, style = DEFAULT_STYLE, options = null) {
+  const svg = renderTileSvg(agent, slot, offline, style, options);
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+}
+
+function renderSummaryDataUri(counts, offline = false, style = DEFAULT_STYLE) {
+  const svg = renderSummarySvg(counts, offline, style);
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
 }
 
 function renderWorkflowDataUri(config, state, offline = false, style = DEFAULT_STYLE) {
@@ -617,13 +874,15 @@ module.exports = {
   VALID_STYLES,
   DEFAULT_STYLE,
   normalizeStyle,
-  renderKey,
   renderTileSvg,
   renderTileDataUri,
-  renderSummaryKey,
+  renderKey,
   renderSummarySvg,
   renderSummaryDataUri,
-  renderWorkflowKey,
+  renderSummaryKey,
   renderWorkflowSvg,
   renderWorkflowDataUri,
+  renderWorkflowKey,
+  wrapProjectName,
+  formatAgentLabel,
 };

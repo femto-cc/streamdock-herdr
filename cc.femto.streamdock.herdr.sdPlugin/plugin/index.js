@@ -29,6 +29,8 @@ const HUNK_DIFF_COMMAND = 'hunk diff --watch --wrap';
 const DEFAULT_LONG_PRESS_MS = 450;
 const DEFAULT_DOUBLE_PRESS_MS = 300;
 const DEFAULT_FEEDBACK_MS = 900;
+const DEFAULT_FLASH_STEP_MS = 160;
+const FLASH_STATUSES = new Set(['WAIT', 'DONE', 'ERR']);
 
 function parseCliArgs(argv) {
   const out = {};
@@ -113,6 +115,7 @@ function createPluginController({
   longPressMs = DEFAULT_LONG_PRESS_MS,
   doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
   feedbackMs = DEFAULT_FEEDBACK_MS,
+  flashStepMs = DEFAULT_FLASH_STEP_MS,
 }) {
   const loadSnapshot =
     fetchSnapshot ||
@@ -131,10 +134,50 @@ function createPluginController({
   const splitPressByContext = new Map();
   const overflowStateByContext = new Map();
   const lastRenderKey = new Map();
+  const prevStatusByPaneId = new Map();
+  const flashStateByPaneId = new Map();
+  let hasInitializedStatuses = false;
   let lastAgents = null;
   let lastFocus = null;
   let offline = false;
   let tileStyle = DEFAULT_STYLE;
+
+  function clearPaneFlash(paneId) {
+    const entry = flashStateByPaneId.get(paneId);
+    if (entry) {
+      for (const timer of entry.timers) clearTimeout(timer);
+      flashStateByPaneId.delete(paneId);
+    }
+  }
+
+  function triggerPaneDoubleFlash(paneId) {
+    if (!paneId) return;
+    clearPaneFlash(paneId);
+    const entry = { lit: true, timers: [] };
+    flashStateByPaneId.set(paneId, entry);
+
+    const schedule = (delayMs, lit, final = false) => {
+      const timer = setTimeout(() => {
+        if (flashStateByPaneId.get(paneId) !== entry) return;
+        if (final) {
+          flashStateByPaneId.delete(paneId);
+        } else {
+          entry.lit = lit;
+        }
+        renderAll();
+      }, delayMs);
+      entry.timers.push(timer);
+    };
+
+    // Pulse 1 ON (0ms) -> OFF (1x) -> Pulse 2 ON (2x) -> OFF/clear (3x)
+    schedule(flashStepMs, false);
+    schedule(flashStepMs * 2, true);
+    schedule(flashStepMs * 3, false, true);
+  }
+
+  function isPaneFlashing(paneId) {
+    return Boolean(paneId && flashStateByPaneId.get(paneId)?.lit);
+  }
 
   function clearFeedbackTimer(context) {
     clearTimeout(feedbackByContext.get(context)?.timer);
@@ -289,6 +332,7 @@ function createPluginController({
         mode: 'triage',
         badge: waiting.length > 0 ? `1/${waiting.length}` : '',
         alert: waiting.length > 1,
+        flash: !offline && isPaneFlashing(agent?.paneId),
       };
       const key = renderKey(agent, 0, offline, tileStyle, options);
       sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
@@ -303,6 +347,7 @@ function createPluginController({
         mode: 'overflow',
         badge: total > 0 ? `${index + 1}/${total}` : '',
         alert: hasHiddenAlert,
+        flash: !offline && isPaneFlashing(agent?.paneId),
       };
       const key = renderKey(agent, 0, offline, tileStyle, options);
       sendImageIfChanged(context, key, renderTileDataUri(agent, 0, offline, tileStyle, options));
@@ -345,8 +390,13 @@ function createPluginController({
     const slot = slots.getSlot(context);
     if (!slot) return;
     const agent = offline ? null : slots.resolveAgent(context, lastAgents);
-    const key = renderKey(agent, slot, offline, tileStyle);
-    sendImageIfChanged(context, key, renderTileDataUri(agent, slot, offline, tileStyle));
+    const slotOptions = !offline && isPaneFlashing(agent?.paneId) ? { flash: true } : null;
+    const key = renderKey(agent, slot, offline, tileStyle, slotOptions);
+    sendImageIfChanged(
+      context,
+      key,
+      renderTileDataUri(agent, slot, offline, tileStyle, slotOptions),
+    );
   }
 
   function renderOverflowContexts() {
@@ -379,6 +429,24 @@ function createPluginController({
           }
         }
       }
+
+      const seenPaneIds = new Set();
+      for (const agent of lastAgents) {
+        if (!agent?.paneId) continue;
+        seenPaneIds.add(agent.paneId);
+        const prev = prevStatusByPaneId.get(agent.paneId);
+        if (hasInitializedStatuses && prev !== agent.status && FLASH_STATUSES.has(agent.status)) {
+          triggerPaneDoubleFlash(agent.paneId);
+        }
+        prevStatusByPaneId.set(agent.paneId, agent.status);
+      }
+      for (const paneId of prevStatusByPaneId.keys()) {
+        if (!seenPaneIds.has(paneId)) {
+          prevStatusByPaneId.delete(paneId);
+          clearPaneFlash(paneId);
+        }
+      }
+      hasInitializedStatuses = true;
     }
     renderAll();
   }
