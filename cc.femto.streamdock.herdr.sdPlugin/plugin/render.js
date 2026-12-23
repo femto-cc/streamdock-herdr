@@ -474,6 +474,7 @@ function renderWorkflowKey(config, state, offline = false, style = DEFAULT_STYLE
     'split',
     ready,
     feedback,
+    state?.hasOpenedPane ? '1' : '0',
     config?.direction === 'down' ? 'down' : 'right',
     String(config?.preset || 'shell'),
     String(config?.command || ''),
@@ -591,6 +592,10 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
   }
 
   const feedbackEl = renderFeedbackOverlay(feedback);
+  const openDotEl =
+    !isWorktree && state?.hasOpenedPane && !feedback && ready
+      ? `<circle cx="126" cy="18" r="5" fill="${strokeColor}"/>`
+      : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
   <rect width="144" height="144" rx="16" fill="${p.bg}"/>
@@ -598,6 +603,7 @@ function renderWorkflowSvg(config, state, offline = false, style = DEFAULT_STYLE
   <g opacity="${dimOpacity}">
   ${body}
   </g>
+  ${openDotEl}
   ${feedbackEl}
 </svg>`;
 }

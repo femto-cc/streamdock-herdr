@@ -58,7 +58,7 @@
         }
       ],
       "SupportedInMultiActions": false,
-      "Tooltip": "Split the focused Herdr pane right or down and optionally run a command (double press to close the pane it opened)",
+      "Tooltip": "Split the focused Herdr pane right or down and optionally run a command (long press to close the pane it opened)",
       "UUID": "cc.femto.streamdock.herdr.split"
     },
     {
