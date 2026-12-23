@@ -166,12 +166,12 @@ async function splitPane(
     const { stdout } = await execFn(resolveHerdrBin(), args, { timeout: 4000 });
     const parsed = JSON.parse(stdout || '{}');
     const newPaneId = String(parsed?.result?.pane?.pane_id || '');
-    const trimmedCommand = String(command || '').trim();
+    if (!newPaneId) {
+      return { ok: false, error: 'pane split did not return a pane_id' };
+    }
 
+    const trimmedCommand = String(command || '').trim();
     if (trimmedCommand) {
-      if (!newPaneId) {
-        return { ok: false, error: 'pane split did not return a pane_id' };
-      }
       await execFn(resolveHerdrBin(), ['pane', 'run', newPaneId, trimmedCommand], {
         timeout: 4000,
       });

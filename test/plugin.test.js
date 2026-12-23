@@ -521,7 +521,21 @@ test('new worktree tile renders live current Herdr space and creates worktree on
       },
     ]);
 
-    // Rapid re-press + willDisappear cleans up timer without rendering after removal
+    // Rapid re-press partway through feedbackMs extends the flash past the first deadline
+    await vi.advanceTimersByTimeAsync(300);
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-wt', payload: {} });
+    await vi.advanceTimersByTimeAsync(300);
+    svg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-wt').at(-1).payload.image,
+    );
+    expect(svg).toContain('>OK<');
+    await vi.advanceTimersByTimeAsync(250);
+    svg = decodeDataUri(
+      sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-wt').at(-1).payload.image,
+    );
+    expect(svg).not.toContain('>OK<');
+
+    // willDisappear during active feedback cleans up timer without rendering after removal
     await controller.handleMessage({ event: 'keyDown', context: 'ctx-wt', payload: {} });
     const countBeforeDisappear = sent.length;
     await controller.handleMessage({ event: 'willDisappear', context: 'ctx-wt', payload: {} });
@@ -530,4 +544,47 @@ test('new worktree tile renders live current Herdr space and creates worktree on
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('workflow tiles ignore duplicate presses while an operation is still in flight', async () => {
+  const sent = [];
+  let resolveWt;
+  let calls = 0;
+
+  const controller = createPluginController({
+    send: (msg) => sent.push(msg),
+    fetchSnapshot: async () => ({
+      agents: [],
+      focus: {
+        paneId: 'w1:p1',
+        workspaceId: 'w1',
+        tabId: 'w1:t1',
+        cwd: '/tmp/repo',
+        workspaceLabel: 'repo',
+        isGitRepo: true,
+      },
+    }),
+    createWorktree: () => {
+      calls += 1;
+      return new Promise((resolve) => {
+        resolveWt = resolve;
+      });
+    },
+  });
+
+  await controller.handleMessage({
+    event: 'willAppear',
+    action: 'cc.femto.streamdock.herdr.worktree',
+    context: 'ctx-wt',
+    payload: { settings: {} },
+  });
+  await controller.refresh();
+
+  const first = controller.handleMessage({ event: 'keyDown', context: 'ctx-wt', payload: {} });
+  const second = controller.handleMessage({ event: 'keyDown', context: 'ctx-wt', payload: {} });
+  expect(calls).toBe(1);
+
+  resolveWt({ ok: true, workspaceId: 'w2' });
+  await Promise.all([first, second]);
+  expect(calls).toBe(1);
 });

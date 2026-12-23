@@ -151,6 +151,20 @@ test('renders split and worktree workflow tiles across all six styles with disti
   expect(hunkSvg).toMatch(/^<svg[^>]*viewBox="0 0 144 144"/);
   expect(hunkSvg).toContain('HUNK');
 
+  const quotedPathSvg = renderWorkflowSvg(
+    {
+      kind: 'split',
+      direction: 'right',
+      preset: 'custom',
+      command: '"/Applications/My App/bin/lazygit" --path .',
+      label: '',
+    },
+    readyState,
+    false,
+    'herdr',
+  );
+  expect(quotedPathSvg).toContain('>LAZYGIT<');
+
   const wtSvg = renderWorkflowSvg(wtConfig, readyState, false, 'herdr');
   expect(wtSvg).toContain('WORKTREE');
   expect(wtSvg).toContain('streamdock');

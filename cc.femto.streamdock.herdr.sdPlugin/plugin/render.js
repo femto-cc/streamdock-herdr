@@ -399,8 +399,9 @@ function resolveSplitTitle(config) {
   if (config?.preset === 'hunk') return 'HUNK';
   const cmd = String(config?.command || '').trim();
   if (cmd) {
-    const first = cmd.split(/\s+/)[0] || '';
-    const base = first.split(/[\\/]/).pop() || 'RUN';
+    const match = cmd.match(/^"([^"]+)"|^'([^']+)'|^(\S+)/);
+    const first = match ? match[1] || match[2] || match[3] || '' : '';
+    const base = first.replace(/["']/g, '').split(/[\\/]/).pop() || 'RUN';
     const upper = base.toUpperCase();
     return upper.length > 10 ? `${upper.slice(0, 9)}…` : upper;
   }
