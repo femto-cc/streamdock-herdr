@@ -7,8 +7,8 @@ const KEY_COUNT = COLS * ROWS;
 
 const KEY_SIZE = 0.68;
 const KEY_GAP = 0.14;
-const CAP_DEPTH = 0.145;
-const PRESS_DEPTH = 0.058;
+const CAP_DEPTH = 0.098;
+const PRESS_DEPTH = 0.056;
 const GRID_W = COLS * KEY_SIZE + (COLS - 1) * KEY_GAP;
 const GRID_H = ROWS * KEY_SIZE + (ROWS - 1) * KEY_GAP;
 
@@ -99,24 +99,20 @@ const ACRYLIC_FRAG = /* glsl */ `
 
     vec2 uv = hitXY / screenSpan + 0.5;
 
-    // Distance outside active LCD square [0,1]
-    vec2 outside = max(max(-uv, uv - 1.0), 0.0);
-    float outDist = length(outside);
+    // Rounded-rect signed distance outside active LCD aperture [0,1]
+    vec2 centered = abs(uv - 0.5) - (0.5 - 0.09);
+    float outDist = max(length(max(centered, 0.0)) + min(max(centered.x, centered.y), 0.0) - 0.09, 0.0);
 
-    // Internal reflection off acrylic side walls mirrors edge colors back into the bevel
-    vec2 mirroredUv = abs(fract(uv * 0.5 + 0.5) * 2.0 - 1.0);
     vec2 clampedUv = clamp(uv, 0.008, 0.992);
-
     vec3 directCol = texture2D(uScreenTex, clampedUv).rgb;
-    vec3 bounceCol = texture2D(uScreenTex, mix(clampedUv, mirroredUv, 0.55)).rgb;
 
-    // Inside the active LCD window: crisp image; outside on beveled walls: light-pipe color bleed
-    float activeWindow = 1.0 - smoothstep(0.0, 0.045, outDist);
-    float wallGlow = exp(-outDist * 4.2) * 0.72;
+    // Crisp recessed LCD window surrounded by a dark matte hardware bezel + subtle acrylic light bleed
+    float activeWindow = 1.0 - smoothstep(0.0, 0.028, outDist);
+    float wallGlow = exp(-outDist * 10.5) * 0.18;
 
     edgeMask = 1.0 - activeWindow;
-    vec3 housingDark = vec3(0.015, 0.019, 0.028);
-    return mix(housingDark + bounceCol * wallGlow, directCol, activeWindow);
+    vec3 housingDark = vec3(0.012, 0.014, 0.02);
+    return mix(housingDark + directCol * wallGlow, directCol, activeWindow);
   }
 
   void main() {
@@ -125,9 +121,10 @@ const ACRYLIC_FRAG = /* glsl */ `
     vec3 Nw = normalize(vWorldNormal);
     vec3 Vw = normalize(cameraPosition - vWorldPos);
 
-    // LCD sits fixed behind the keycap, so pressing down brings the acrylic closer to it
-    float lcdZ = -uCapDepth * 0.39 + uPressDepth;
-    float screenSpan = uKeySize * 0.80;
+    // LCD sits fixed behind the keycap; pressing down brings the acrylic closer and shrinks the tile image
+    float pressT = clamp(uPressDepth / 0.056, 0.0, 1.0);
+    float lcdZ = -uCapDepth * 0.42 + uPressDepth;
+    float screenSpan = uKeySize * (0.72 - 0.065 * pressT);
 
     // Slightly stronger refraction bend near the curved bevel shoulders for unmistakable acrylic distortion
     float shoulder = 1.0 - clamp(N.z, 0.0, 1.0);
@@ -188,7 +185,7 @@ const ACRYLIC_FRAG = /* glsl */ `
 
     // Thin bright internal edge-catch line along the molded acrylic shoulder
     float bevelBand = smoothstep(0.18, 0.58, shoulder) * smoothstep(0.96, 0.62, shoulder);
-    vec3 acrylicEdgeCatch = vec3(0.42, 0.52, 0.68) * bevelBand * (0.22 + 0.45 * fresnel);
+    vec3 acrylicEdgeCatch = vec3(0.42, 0.52, 0.68) * bevelBand * (0.11 + 0.225 * fresnel);
 
     // Combine transmitted backlit LCD + Fresnel reflections + specular highlights
     vec3 finalCol = transmitted * (1.0 - fresnel * 0.46)
@@ -220,7 +217,22 @@ function traceRoundedRect(target, w, h, r, cx = 0, cy = 0) {
 }
 
 function createPillowedKeycapGeometry(size, depth) {
-  const geo = new RoundedBoxGeometry(size, size, depth, 8, 0.062);
+  const bevel = 0.028;
+  const innerSize = size - bevel * 2;
+  const innerRadius = 0.115;
+  const coreDepth = Math.max(depth - bevel * 2, 0.01);
+
+  const shape = traceRoundedRect(new THREE.Shape(), innerSize, innerSize, innerRadius);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: coreDepth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 6,
+    curveSegments: 20,
+  });
+  geo.translate(0, 0, -coreDepth / 2);
+
   const pos = geo.attributes.position;
   const half = size * 0.5;
   const halfD = depth * 0.5;
@@ -235,7 +247,7 @@ function createPillowedKeycapGeometry(size, depth) {
       const ny = y / half;
       const r2 = Math.min(nx * nx + ny * ny, 1.4);
       const frontWeight = Math.min(z / halfD, 1.0);
-      const dome = Math.max(0, 1.0 - r2 * 0.72) * 0.018 * frontWeight * frontWeight;
+      const dome = Math.max(0, 1.0 - r2 * 0.72) * 0.011 * frontWeight * frontWeight;
       pos.setZ(i, z + dome);
     }
   }
@@ -394,7 +406,7 @@ export function createDeck3D(container, options = {}) {
   const FACE_RADIUS = 0.22;
   const FACE_DEPTH = 0.095;
   const CUTOUT_SIZE = KEY_SIZE + 0.065;
-  const CUTOUT_RADIUS = 0.085;
+  const CUTOUT_RADIUS = 0.16;
   const BACK_DEPTH = BODY_D - FACE_DEPTH;
 
   const backShape = traceRoundedRect(new THREE.Shape(), BODY_W, BODY_H, FACE_RADIUS);
@@ -449,7 +461,13 @@ export function createDeck3D(container, options = {}) {
   standGroup.add(standSpine);
 
   const wellGeo = new THREE.PlaneGeometry(CUTOUT_SIZE + 0.04, CUTOUT_SIZE + 0.04);
-  const skirtGeo = new RoundedBoxGeometry(KEY_SIZE - 0.04, KEY_SIZE - 0.04, 0.08, 3, 0.035);
+  const skirtShape = traceRoundedRect(new THREE.Shape(), KEY_SIZE - 0.05, KEY_SIZE - 0.05, 0.125);
+  const skirtGeo = new THREE.ExtrudeGeometry(skirtShape, {
+    depth: 0.055,
+    bevelEnabled: false,
+    curveSegments: 16,
+  });
+  skirtGeo.translate(0, 0, -0.0275);
   const capGeo = createPillowedKeycapGeometry(KEY_SIZE, CAP_DEPTH);
 
   const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -467,12 +485,12 @@ export function createDeck3D(container, options = {}) {
     bodyGroup.add(well);
 
     const keyGroup = new THREE.Group();
-    const restZ = BODY_D / 2 + 0.042;
+    const restZ = BODY_D / 2 + 0.029;
     keyGroup.position.set(x, y, restZ);
     bodyGroup.add(keyGroup);
 
     const skirt = new THREE.Mesh(skirtGeo, chassisMat);
-    skirt.position.z = -0.04;
+    skirt.position.z = -0.028;
     keyGroup.add(skirt);
 
     const { canvas, ctx, texture } = createKeyTexture();
@@ -491,7 +509,7 @@ export function createDeck3D(container, options = {}) {
     });
 
     const cap = new THREE.Mesh(capGeo, capMat);
-    cap.position.z = 0.04;
+    cap.position.z = 0.028;
     cap.castShadow = true;
     cap.userData.keyIndex = i;
     keyGroup.add(cap);
