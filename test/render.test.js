@@ -21,9 +21,9 @@ test('renders 2-layer SVG with agent type band, project name, and status bar', (
   };
   const svg = renderTileSvg(agent, 1);
   expect(svg).toMatch(/^<svg[^>]*viewBox="0 0 144 144"/);
-  expect(svg).toMatch(/omp/i);
   expect(svg).toMatch(/wait/i);
   expect(svg).toMatch(/streamdock/);
+  expect(renderTileSvg(agent, 1, false, 'minimal')).toMatch(/omp/i);
 });
 
 test('renders distinct focused border when focused is true', () => {
@@ -70,7 +70,7 @@ test('renders distinct empty and offline tiles and valid base64 data URI', () =>
   expect(decoded).toBe(renderTileSvg(null, 3, true));
 });
 
-test('supports all six tile styles with distinct SVG outputs and renderKeys', () => {
+test('supports all seven tile styles with distinct SVG outputs and renderKeys', () => {
   const agent = {
     paneId: 'w1:p1',
     agent: 'omp',
@@ -79,7 +79,7 @@ test('supports all six tile styles with distinct SVG outputs and renderKeys', ()
     project: 'api-gateway',
     title: '',
   };
-  const styles = ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon'];
+  const styles = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon'];
   const svgs = new Set(styles.map((s) => renderTileSvg(agent, 1, false, s)));
   const keys = new Set(styles.map((s) => renderKey(agent, 1, false, s)));
   expect(svgs.size).toBe(styles.length);
@@ -105,19 +105,26 @@ test('renders triage and overflow empty states and badge overlays', () => {
   });
   expect(svg).toContain('2/4');
   expect(svg).toContain('#F97316');
+
+  const flashed = renderTileSvg(agent, 1, false, 'herdr', { flash: true });
+  expect(flashed).toContain('fill-opacity="0.32"');
+  expect(renderKey(agent, 1, false, 'herdr', { flash: true })).not.toBe(
+    renderKey(agent, 1, false, 'herdr'),
+  );
 });
 
 test('renders fleet summary SVG and distinct keys', () => {
   const counts = { wait: 2, run: 3, done: 1, err: 1, idle: 0, total: 7 };
   const svg = renderSummarySvg(counts, false);
-  expect(svg).toContain('7 AGENTS');
+  expect(svg).toContain('>2<');
+  expect(svg).toContain('>3<');
   expect(svg).toContain('#F97316');
   expect(renderSummaryKey(counts, false)).not.toBe(renderSummaryKey(counts, true));
   expect(renderSummarySvg(counts, true)).toContain('OFFLINE');
 });
 
-test('renders split and worktree workflow tiles across all six styles with distinct outputs and keys', () => {
-  const styles = ['herdr', 'flood', 'pop', 'cockpit', 'crt', 'neon'];
+test('renders split and worktree workflow tiles across all seven styles with distinct outputs and keys', () => {
+  const styles = ['herdr', 'signal', 'flood', 'minimal', 'pop', 'crt', 'neon'];
   const splitConfig = {
     kind: 'split',
     direction: 'right',
@@ -178,8 +185,8 @@ test('renders split and worktree workflow tiles across all six styles with disti
   expect(quotedPathSvg).toContain('>LAZYGIT<');
 
   const wtSvg = renderWorkflowSvg(wtConfig, readyState, false, 'herdr');
-  expect(wtSvg).toContain('WORKTREE');
   expect(wtSvg).toContain('streamdock');
+  expect(wtSvg).toContain('herdr');
 });
 
 test('workflow tile handles offline, not-ready, feedback states, escaping, and data URI', () => {

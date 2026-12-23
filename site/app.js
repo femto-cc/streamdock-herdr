@@ -6,37 +6,43 @@ const THEME_META = [
     id: 'herdr',
     name: 'Herdr',
     description:
-      'Black monospace layout matching Herdr’s sidebar, with filled, ringed, and hollow status dots plus an indigo focus border.',
+      'Dark monospace layout matching Herdr’s sidebar, with oversized status dots and labels, big project names, and an indigo focus border.',
+  },
+  {
+    id: 'signal',
+    name: 'Signal',
+    description:
+      'Full-width colored status header band above bold centered project names, with a color-coded bottom strip for agent type.',
   },
   {
     id: 'flood',
     name: 'Flood',
     description:
-      'Tints the entire key to the status hue, puts a bright status pill at the top, and wraps the project name across two lines.',
+      'Full-bleed status tint for peripheral-vision scanning with unified vector status badges and heavy centered labels.',
+  },
+  {
+    id: 'minimal',
+    name: 'Minimal',
+    description:
+      'Pure black OLED canvas with a thick left status rail, crisp agent footer, and giant centered symbols on workflow keys.',
   },
   {
     id: 'pop',
     name: 'Pop',
     description:
-      'Fills WAIT, DONE, and ERR keys with solid bright color while dimming IDLE keys so only actionable agents grab your eye.',
-  },
-  {
-    id: 'cockpit',
-    name: 'Cockpit',
-    description:
-      'Hardware LED status bar across the top edge, micro-labels for agent and status, and a corner slot index.',
+      'Saturated solid keycaps for WAIT, DONE, and ERR with monochrome status badges and bold typography built for instant glanceability.',
   },
   {
     id: 'crt',
     name: 'CRT',
     description:
-      'Dark green-black phosphor terminal canvas with ASCII status glyphs ([!], [~], [✓], [·], [X]) and prompt prefix.',
+      'Dark phosphor terminal canvas with oversized monospace ASCII status glyphs ([!], [~], [✓], [✕]) and high-contrast labels.',
   },
   {
     id: 'neon',
     name: 'Neon',
     description:
-      'Pure #000000 background with a status-colored perimeter frame that doubles in thickness when the pane is focused.',
+      'Pure dark OLED void with double glowing colored neon outlines, oversized status dots, and crisp white labels.',
   },
 ];
 
