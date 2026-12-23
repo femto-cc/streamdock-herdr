@@ -238,7 +238,7 @@ function resolveAppWorktreesDir(appHome = process.env.HERDR_APP_HOME) {
 }
 
 async function createAppWorktree(
-  { workspaceId = '', cwd = '', base = '', focus = true, target = 'space' },
+  { workspaceId = '', cwd = '', base = '', focus = true, target = 'space', command = '' },
   timeoutMs = ACTION_TIMEOUT_MS,
 ) {
   if (!cwd) return { ok: false, error: 'missing workspace folder' };
@@ -275,6 +275,10 @@ async function createAppWorktree(
     : ['do', 'space.new', '--folder', wtPath];
   if (focus === false) {
     doArgs.push('--focus', 'false');
+  }
+  const trimmedCmd = String(command || '').trim();
+  if (trimmedCmd) {
+    doArgs.push('--argv', JSON.stringify(['sh', '-lc', trimmedCmd]));
   }
 
   const openRes = await runCmd(bin, doArgs, timeoutMs);

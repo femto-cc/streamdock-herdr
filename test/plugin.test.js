@@ -516,6 +516,7 @@ test('new worktree tile renders live current Herdr space and creates worktree on
         workspaceId: 'w4',
         cwd: '/Users/hpost/Code/fastly',
         base: 'main',
+        command: '',
         focus: true,
         target: 'space',
       },
@@ -837,8 +838,55 @@ test('worktree tile forwards Open In target (space vs tab) to createWorktree', a
       workspaceId: 'sp1',
       cwd: '/Users/hpost/Code/streamdock-herdr',
       base: 'main',
+      command: '',
       focus: false,
       target: 'tab',
+    },
+  ]);
+});
+
+test('worktree tile forwards trimmed command from settings to createWorktree', async () => {
+  const calls = [];
+  const controller = createPluginController({
+    send: () => {},
+    fetchSnapshot: async () => ({
+      agents: [],
+      focus: {
+        paneId: 'p1',
+        workspaceId: 'sp1',
+        workspaceLabel: 'streamdock-herdr',
+        cwd: '/Users/hpost/Code/streamdock-herdr',
+        paneIds: ['p1'],
+      },
+      backend: 'app',
+    }),
+    createWorktree: async (opts) => {
+      calls.push(opts);
+      return { ok: true };
+    },
+  });
+
+  await controller.handleMessage({
+    event: 'willAppear',
+    action: 'cc.femto.streamdock.herdr.worktree',
+    context: 'wt-cmd',
+    payload: { settings: { base: 'main', command: '  omp  ', focus: true, target: 'space' } },
+  });
+  await controller.refresh();
+  await controller.handleMessage({
+    event: 'keyDown',
+    action: 'cc.femto.streamdock.herdr.worktree',
+    context: 'wt-cmd',
+  });
+
+  expect(calls).toEqual([
+    {
+      workspaceId: 'sp1',
+      cwd: '/Users/hpost/Code/streamdock-herdr',
+      base: 'main',
+      command: 'omp',
+      focus: true,
+      target: 'space',
     },
   ]);
 });

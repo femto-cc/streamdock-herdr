@@ -215,7 +215,7 @@ async function closePane(paneId, execFn = execFileAsync) {
 }
 
 async function createWorktree(
-  { workspaceId = '', cwd = '', base = '', focus = true } = {},
+  { workspaceId = '', cwd = '', base = '', focus = true, command = '' } = {},
   execFn = execFileAsync,
 ) {
   const args = ['worktree', 'create'];
@@ -229,10 +229,39 @@ async function createWorktree(
   args.push(focus ? '--focus' : '--no-focus');
 
   try {
-    const { stdout } = await execFn(resolveHerdrBin(), args, { timeout: 10000 });
+    const bin = resolveHerdrBin();
+    const { stdout } = await execFn(bin, args, { timeout: 10000 });
     const parsed = JSON.parse(stdout || '{}');
     const createdWorkspaceId = String(parsed?.result?.workspace?.workspace_id || '');
-    return { ok: true, workspaceId: createdWorkspaceId };
+    const trimmedCommand = String(command || '').trim();
+    if (!trimmedCommand) {
+      return { ok: true, workspaceId: createdWorkspaceId };
+    }
+
+    let targetPaneId = String(
+      parsed?.result?.pane?.pane_id ||
+        parsed?.result?.pane_id ||
+        parsed?.result?.workspace?.active_pane_id ||
+        '',
+    );
+    if (!targetPaneId && createdWorkspaceId) {
+      const { stdout: snapStdout } = await execFn(bin, ['api', 'snapshot'], {
+        timeout: 2000,
+        maxBuffer: 4 * 1024 * 1024,
+      });
+      const snapParsed = JSON.parse(snapStdout || '{}');
+      const panes = Array.isArray(snapParsed?.result?.snapshot?.panes)
+        ? snapParsed.result.snapshot.panes
+        : [];
+      const match = panes.find((p) => String(p.workspace_id || '') === createdWorkspaceId);
+      targetPaneId = String(match?.pane_id || '');
+    }
+    if (!targetPaneId) {
+      return { ok: false, error: 'worktree created without pane_id for command' };
+    }
+
+    await execFn(bin, ['pane', 'run', targetPaneId, trimmedCommand], { timeout: 4000 });
+    return { ok: true, workspaceId: createdWorkspaceId, paneId: targetPaneId };
   } catch (err) {
     return { ok: false, error: err?.message || 'worktree create failed' };
   }

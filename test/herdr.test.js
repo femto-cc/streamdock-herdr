@@ -339,6 +339,111 @@ test('createWorktree calls herdr worktree create with workspace, base, focus, an
   expect(failRes.ok).toBe(false);
 });
 
+test('createWorktree skips snapshot and pane run when command is whitespace-only', async () => {
+  const calls = [];
+  const execFn = async (_bin, args) => {
+    calls.push(args);
+    return { stdout: JSON.stringify({ result: { workspace: { workspace_id: 'w10' } } }) };
+  };
+
+  const res = await createWorktree({ workspaceId: 'w2', command: '   ' }, execFn);
+  expect(res).toEqual({ ok: true, workspaceId: 'w10' });
+  expect(calls).toEqual([['worktree', 'create', '--workspace', 'w2', '--focus']]);
+});
+
+test('createWorktree runs trimmed command directly when worktree create returns pane_id', async () => {
+  const calls = [];
+  const execFn = async (_bin, args) => {
+    calls.push(args);
+    if (args[0] === 'worktree') {
+      return {
+        stdout: JSON.stringify({
+          result: {
+            workspace: { workspace_id: 'w10' },
+            pane: { pane_id: 'w10:p1' },
+          },
+        }),
+      };
+    }
+    return { stdout: '{}' };
+  };
+
+  const res = await createWorktree({ workspaceId: 'w2', command: '  omp  ' }, execFn);
+  expect(res).toEqual({ ok: true, workspaceId: 'w10', paneId: 'w10:p1' });
+  expect(calls).toEqual([
+    ['worktree', 'create', '--workspace', 'w2', '--focus'],
+    ['pane', 'run', 'w10:p1', 'omp'],
+  ]);
+});
+
+test('createWorktree falls back to api snapshot to resolve pane_id for command', async () => {
+  const calls = [];
+  const execFn = async (_bin, args) => {
+    calls.push(args);
+    if (args[0] === 'worktree') {
+      return {
+        stdout: JSON.stringify({
+          result: { workspace: { workspace_id: 'w10' } },
+        }),
+      };
+    }
+    if (args[0] === 'api' && args[1] === 'snapshot') {
+      return {
+        stdout: JSON.stringify({
+          result: {
+            snapshot: {
+              panes: [
+                { pane_id: 'w2:p1', workspace_id: 'w2' },
+                { pane_id: 'w10:p3', workspace_id: 'w10' },
+              ],
+            },
+          },
+        }),
+      };
+    }
+    return { stdout: '{}' };
+  };
+
+  const res = await createWorktree({ workspaceId: 'w2', command: '  claude --resume  ' }, execFn);
+  expect(res).toEqual({ ok: true, workspaceId: 'w10', paneId: 'w10:p3' });
+  expect(calls).toEqual([
+    ['worktree', 'create', '--workspace', 'w2', '--focus'],
+    ['api', 'snapshot'],
+    ['pane', 'run', 'w10:p3', 'claude --resume'],
+  ]);
+});
+
+test('createWorktree returns ok:false when no pane is found in snapshot or pane run fails', async () => {
+  const noPaneExec = async (_bin, args) => {
+    if (args[0] === 'worktree') {
+      return { stdout: JSON.stringify({ result: { workspace: { workspace_id: 'w10' } } }) };
+    }
+    return {
+      stdout: JSON.stringify({
+        result: { snapshot: { panes: [{ pane_id: 'w2:p1', workspace_id: 'w2' }] } },
+      }),
+    };
+  };
+  const noPaneRes = await createWorktree({ workspaceId: 'w2', command: 'omp' }, noPaneExec);
+  expect(noPaneRes.ok).toBe(false);
+
+  const runFailsExec = async (_bin, args) => {
+    if (args[0] === 'worktree') {
+      return {
+        stdout: JSON.stringify({
+          result: {
+            workspace: { workspace_id: 'w10' },
+            pane: { pane_id: 'w10:p1' },
+          },
+        }),
+      };
+    }
+    throw new Error('pane run failed');
+  };
+  const runFailRes = await createWorktree({ workspaceId: 'w2', command: 'omp' }, runFailsExec);
+  expect(runFailRes.ok).toBe(false);
+});
+
 test('closePane calls herdr pane close <paneId> and handles errors', async () => {
   let calledArgs = null;
   const okExec = async (_bin, args) => {

@@ -130,6 +130,10 @@
       <input id="wt-base" type="text" placeholder="Optional (defaults to current ref)" />
     </div>
     <div class="row">
+      <label for="wt-command">Command</label>
+      <input id="wt-command" type="text" placeholder="Optional (e.g. omp)" />
+    </div>
+    <div class="row">
       <label for="wt-target">Open In (App)</label>
       <select id="wt-target">
         <option value="space">New Space (auto-nested)</option>
@@ -167,6 +171,7 @@
 
     const worktreeSection = document.getElementById('worktree-section');
     const wtBaseEl = document.getElementById('wt-base');
+    const wtCommandEl = document.getElementById('wt-command');
     const wtFocusEl = document.getElementById('wt-focus');
     const wtTargetEl = document.getElementById('wt-target');
 
@@ -186,6 +191,7 @@
         syncSplitCustomVisibility();
       } else if (currentAction === ACTION_WORKTREE) {
         wtBaseEl.value = typeof s.base === 'string' ? s.base : '';
+        wtCommandEl.value = typeof s.command === 'string' ? s.command : '';
         wtTargetEl.value = s.target === 'tab' ? 'tab' : 'space';
         wtFocusEl.checked = s.focus !== false;
       }
@@ -205,6 +211,7 @@
       } else if (currentAction === ACTION_WORKTREE) {
         payload = {
           base: wtBaseEl.value,
+          command: wtCommandEl.value,
           target: wtTargetEl.value === 'tab' ? 'tab' : 'space',
           focus: wtFocusEl.checked,
         };
@@ -285,6 +292,7 @@
     splitFocusEl.addEventListener('change', saveActionSettings);
 
     wtBaseEl.addEventListener('input', saveActionSettings);
+    wtCommandEl.addEventListener('input', saveActionSettings);
     wtFocusEl.addEventListener('change', saveActionSettings);
     wtTargetEl.addEventListener('change', saveActionSettings);
   </script>

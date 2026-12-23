@@ -83,6 +83,7 @@ function normalizeWorktreeSettings(settings) {
   return {
     kind: 'worktree',
     base: String(s.base || '').trim(),
+    command: String(s.command || '').trim(),
     focus: s.focus !== false,
     target: s.target === 'tab' ? 'tab' : 'space',
   };
@@ -670,6 +671,7 @@ function createPluginController({
             workspaceId: lastFocus.workspaceId || '',
             cwd: lastFocus.cwd || '',
             base: config.base,
+            command: config.command,
             focus: config.focus,
             target: config.target,
           });
