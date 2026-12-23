@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  closePane,
   createWorktree,
   fetchAgents,
   fetchSnapshot,
@@ -336,4 +337,23 @@ test('createWorktree calls herdr worktree create with workspace, base, focus, an
   };
   const failRes = await createWorktree({ workspaceId: 'w2' }, failExec);
   expect(failRes.ok).toBe(false);
+});
+
+test('closePane calls herdr pane close <paneId> and handles errors', async () => {
+  let calledArgs = null;
+  const okExec = async (_bin, args) => {
+    calledArgs = args;
+    return { stdout: '{}' };
+  };
+  expect(await closePane('w2:p9', okExec)).toEqual({ ok: true });
+  expect(calledArgs).toEqual(['pane', 'close', 'w2:p9']);
+
+  expect((await closePane('', okExec)).ok).toBe(false);
+  expect(
+    (
+      await closePane('w2:p9', async () => {
+        throw new Error('gone');
+      })
+    ).ok,
+  ).toBe(false);
 });

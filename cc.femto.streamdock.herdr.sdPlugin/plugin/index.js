@@ -3,6 +3,7 @@ const {
   fetchSnapshot: defaultFetchSnapshot,
   focusAgent: defaultFocusAgent,
   splitPane: defaultSplitPane,
+  closePane: defaultClosePane,
   createWorktree: defaultCreateWorktree,
 } = require('./herdr');
 const { createSlotManager } = require('./slots');
@@ -107,6 +108,7 @@ function createPluginController({
   fetchSnapshot,
   focusAgent = defaultFocusAgent,
   splitPane = defaultSplitPane,
+  closePane = defaultClosePane,
   createWorktree = defaultCreateWorktree,
   longPressMs = DEFAULT_LONG_PRESS_MS,
   doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
@@ -125,6 +127,8 @@ function createPluginController({
   const settingsByContext = new Map();
   const feedbackByContext = new Map();
   const inFlightByContext = new Set();
+  const openedPaneByContext = new Map();
+  const pendingSplitTimerByContext = new Map();
   const overflowStateByContext = new Map();
   const lastRenderKey = new Map();
   let lastAgents = null;
@@ -133,9 +137,56 @@ function createPluginController({
   let tileStyle = DEFAULT_STYLE;
 
   function clearFeedbackTimer(context) {
-    const entry = feedbackByContext.get(context);
-    if (entry?.timer) clearTimeout(entry.timer);
+    clearTimeout(feedbackByContext.get(context)?.timer);
     feedbackByContext.delete(context);
+  }
+
+  function clearPendingSplitTimer(context) {
+    clearTimeout(pendingSplitTimerByContext.get(context));
+    pendingSplitTimerByContext.delete(context);
+  }
+
+  async function executeSplit(context) {
+    if (inFlightByContext.has(context) || !actionsByContext.has(context)) return;
+    if (offline || !lastFocus?.paneId) {
+      triggerFeedback(context, 'err');
+      return;
+    }
+    const config = normalizeSplitSettings(settingsByContext.get(context));
+    inFlightByContext.add(context);
+    let result;
+    try {
+      result = await splitPane({
+        paneId: lastFocus.paneId,
+        direction: config.direction,
+        cwd: lastFocus.cwd || '',
+        focus: config.focus,
+        command: config.command,
+      });
+    } finally {
+      inFlightByContext.delete(context);
+    }
+    if (result?.ok && result.paneId && actionsByContext.has(context)) {
+      openedPaneByContext.set(context, result.paneId);
+    }
+    triggerFeedback(context, result?.ok ? 'ok' : 'err');
+    if (result?.ok) await refresh();
+  }
+
+  async function executeCloseOpenedPane(context, paneId) {
+    if (inFlightByContext.has(context) || !actionsByContext.has(context)) return;
+    inFlightByContext.add(context);
+    let result;
+    try {
+      result = await closePane(paneId);
+    } finally {
+      inFlightByContext.delete(context);
+    }
+    if (result?.ok) {
+      openedPaneByContext.delete(context);
+    }
+    triggerFeedback(context, result?.ok ? 'ok' : 'err');
+    if (result?.ok) await refresh();
   }
 
   function triggerFeedback(context, status) {
@@ -319,6 +370,14 @@ function createPluginController({
       offline = false;
       lastAgents = Array.isArray(snapshot.agents) ? snapshot.agents : [];
       lastFocus = snapshot.focus || null;
+      if (Array.isArray(snapshot.paneIds)) {
+        const livePanes = new Set(snapshot.paneIds);
+        for (const [ctx, openedId] of openedPaneByContext.entries()) {
+          if (!livePanes.has(openedId)) {
+            openedPaneByContext.delete(ctx);
+          }
+        }
+      }
     }
     renderAll();
   }
@@ -379,6 +438,8 @@ function createPluginController({
       actionsByContext.delete(context);
       settingsByContext.delete(context);
       clearFeedbackTimer(context);
+      clearPendingSplitTimer(context);
+      openedPaneByContext.delete(context);
       slots.unregister(context);
       const overflowState = overflowStateByContext.get(context);
       if (overflowState) {
@@ -408,26 +469,21 @@ function createPluginController({
 
       if (action === ACTION_SPLIT) {
         if (inFlightByContext.has(context)) return;
-        if (!lastFocus?.paneId) {
-          triggerFeedback(context, 'err');
+        const openedPaneId = openedPaneByContext.get(context);
+        if (openedPaneId) {
+          if (pendingSplitTimerByContext.has(context)) {
+            clearPendingSplitTimer(context);
+            await executeCloseOpenedPane(context, openedPaneId);
+            return;
+          }
+          const timer = setTimeout(() => {
+            pendingSplitTimerByContext.delete(context);
+            executeSplit(context).catch(() => {});
+          }, doublePressMs);
+          pendingSplitTimerByContext.set(context, timer);
           return;
         }
-        const config = normalizeSplitSettings(settingsByContext.get(context));
-        inFlightByContext.add(context);
-        let result;
-        try {
-          result = await splitPane({
-            paneId: lastFocus.paneId,
-            direction: config.direction,
-            cwd: lastFocus.cwd || '',
-            focus: config.focus,
-            command: config.command,
-          });
-        } finally {
-          inFlightByContext.delete(context);
-        }
-        triggerFeedback(context, result?.ok ? 'ok' : 'err');
-        if (result?.ok) await refresh();
+        await executeSplit(context);
         return;
       }
 

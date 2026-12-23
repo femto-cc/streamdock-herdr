@@ -70,11 +70,13 @@ function parseSnapshotState(jsonText) {
   const focusedWorkspaceId = String(snapshot.focused_workspace_id || '');
   const focusedTabId = String(snapshot.focused_tab_id || '');
 
+  const panes = Array.isArray(snapshot.panes) ? snapshot.panes : [];
+  const paneIds = panes.map((p) => String(p.pane_id || '')).filter(Boolean);
+
   if (!focusedPaneId && !focusedWorkspaceId) {
-    return { agents, focus: null };
+    return { agents, focus: null, paneIds };
   }
 
-  const panes = Array.isArray(snapshot.panes) ? snapshot.panes : [];
   const workspaces = Array.isArray(snapshot.workspaces) ? snapshot.workspaces : [];
   const pane = panes.find((p) => String(p.pane_id || '') === focusedPaneId) || null;
   const resolvedWorkspaceId = focusedWorkspaceId || String(pane?.workspace_id || '');
@@ -88,6 +90,7 @@ function parseSnapshotState(jsonText) {
 
   return {
     agents,
+    paneIds,
     focus: {
       paneId: focusedPaneId,
       workspaceId: resolvedWorkspaceId,
@@ -126,10 +129,11 @@ async function fetchSnapshot(execFn = execFileAsync) {
       timeout: 2000,
       maxBuffer: 4 * 1024 * 1024,
     });
-    const { agents, focus } = parseSnapshotState(stdout);
+    const { agents, focus, paneIds } = parseSnapshotState(stdout);
     return {
       agents: sortAgents(agents),
       focus,
+      paneIds,
     };
   } catch {
     return null;
@@ -183,6 +187,16 @@ async function splitPane(
   }
 }
 
+async function closePane(paneId, execFn = execFileAsync) {
+  if (!paneId) return { ok: false, error: 'missing pane_id' };
+  try {
+    await execFn(resolveHerdrBin(), ['pane', 'close', String(paneId)], { timeout: 4000 });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'close pane failed' };
+  }
+}
+
 async function createWorktree(
   { workspaceId = '', cwd = '', base = '', focus = true } = {},
   execFn = execFileAsync,
@@ -216,6 +230,7 @@ module.exports = {
   fetchAgents,
   focusAgent,
   splitPane,
+  closePane,
   createWorktree,
   resolveHerdrBin,
 };
