@@ -273,7 +273,6 @@ function buildDeckModel() {
         hasOpenPane: hunkState.open,
         feedback: hunkState.feedback,
       },
-      false,
       state.theme,
     ),
   );
