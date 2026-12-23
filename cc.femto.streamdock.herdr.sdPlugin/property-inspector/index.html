@@ -81,6 +81,14 @@
       <option value="scroll">Scroll (marquee)</option>
     </select>
   </div>
+  <div class="row">
+    <label for="backend">Backend</label>
+    <select id="backend">
+      <option value="auto">Auto (Desktop App → CLI)</option>
+      <option value="app">Herdr Desktop App</option>
+      <option value="cli">Herdr CLI</option>
+    </select>
+  </div>
   <div class="hint">Applies to all Herdr keys.</div>
 
   <div id="split-section" class="section" hidden>
@@ -122,6 +130,13 @@
       <input id="wt-base" type="text" placeholder="Optional (defaults to current ref)" />
     </div>
     <div class="row">
+      <label for="wt-target">Open In (App)</label>
+      <select id="wt-target">
+        <option value="space">New Space (auto-nested)</option>
+        <option value="tab">New Tab (current space)</option>
+      </select>
+    </div>
+    <div class="row">
       <label for="wt-focus">Focus</label>
       <label class="checkbox-wrap" for="wt-focus">
         <input id="wt-focus" type="checkbox" checked />
@@ -141,6 +156,7 @@
 
     const styleEl = document.getElementById('style');
     const marqueeEl = document.getElementById('marquee');
+    const backendEl = document.getElementById('backend');
     const splitSection = document.getElementById('split-section');
     const splitDirectionEl = document.getElementById('split-direction');
     const splitPresetEl = document.getElementById('split-preset');
@@ -152,6 +168,7 @@
     const worktreeSection = document.getElementById('worktree-section');
     const wtBaseEl = document.getElementById('wt-base');
     const wtFocusEl = document.getElementById('wt-focus');
+    const wtTargetEl = document.getElementById('wt-target');
 
     function syncSplitCustomVisibility() {
       splitCustomRow.hidden = splitPresetEl.value !== 'custom';
@@ -169,6 +186,7 @@
         syncSplitCustomVisibility();
       } else if (currentAction === ACTION_WORKTREE) {
         wtBaseEl.value = typeof s.base === 'string' ? s.base : '';
+        wtTargetEl.value = s.target === 'tab' ? 'tab' : 'space';
         wtFocusEl.checked = s.focus !== false;
       }
     }
@@ -187,6 +205,7 @@
       } else if (currentAction === ACTION_WORKTREE) {
         payload = {
           base: wtBaseEl.value,
+          target: wtTargetEl.value === 'tab' ? 'tab' : 'space',
           focus: wtFocusEl.checked,
         };
       }
@@ -223,9 +242,11 @@
           if (msg.event === 'didReceiveGlobalSettings') {
             const style = msg.payload?.settings?.style || 'herdr';
             const marquee = Boolean(msg.payload?.settings?.marquee);
+            const backend = msg.payload?.settings?.backend || 'auto';
             styleEl.value = style;
             marqueeEl.value = style === 'jumbo' || marquee ? 'scroll' : 'wrap';
             marqueeEl.disabled = style === 'jumbo';
+            backendEl.value = backend === 'app' || backend === 'cli' ? backend : 'auto';
           } else if (msg.event === 'didReceiveSettings') {
             applyActionSettings(msg.payload?.settings);
           }
@@ -244,6 +265,7 @@
           payload: {
             style: styleEl.value,
             marquee: marqueeEl.value === 'scroll',
+            backend: backendEl.value,
           },
         }));
       }
@@ -251,6 +273,7 @@
 
     styleEl.addEventListener('change', saveGlobalSettings);
     marqueeEl.addEventListener('change', saveGlobalSettings);
+    backendEl.addEventListener('change', saveGlobalSettings);
 
     splitDirectionEl.addEventListener('change', saveActionSettings);
     splitPresetEl.addEventListener('change', () => {
@@ -263,6 +286,7 @@
 
     wtBaseEl.addEventListener('input', saveActionSettings);
     wtFocusEl.addEventListener('change', saveActionSettings);
+    wtTargetEl.addEventListener('change', saveActionSettings);
   </script>
 </body>
 </html>

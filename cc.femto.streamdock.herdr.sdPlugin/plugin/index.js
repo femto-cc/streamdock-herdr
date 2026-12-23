@@ -1,10 +1,12 @@
 const WebSocket = require('ws');
 const {
-  fetchSnapshot: defaultFetchSnapshot,
-  focusAgent: defaultFocusAgent,
-  splitPane: defaultSplitPane,
-  closePane: defaultClosePane,
-  createWorktree: defaultCreateWorktree,
+  DEFAULT_BACKEND,
+  normalizeBackend,
+  fetchSnapshotForBackend,
+  focusAgentForBackend,
+  splitPaneForBackend,
+  closePaneForBackend,
+  createWorktreeForBackend,
 } = require('./herdr');
 const { createSlotManager } = require('./slots');
 const {
@@ -82,6 +84,7 @@ function normalizeWorktreeSettings(settings) {
     kind: 'worktree',
     base: String(s.base || '').trim(),
     focus: s.focus !== false,
+    target: s.target === 'tab' ? 'tab' : 'space',
   };
 }
 
@@ -108,10 +111,10 @@ function createPluginController({
   send,
   fetchAgents,
   fetchSnapshot,
-  focusAgent = defaultFocusAgent,
-  splitPane = defaultSplitPane,
-  closePane = defaultClosePane,
-  createWorktree = defaultCreateWorktree,
+  focusAgent,
+  splitPane,
+  closePane,
+  createWorktree,
   longPressMs = DEFAULT_LONG_PRESS_MS,
   doublePressMs = DEFAULT_DOUBLE_PRESS_MS,
   feedbackMs = DEFAULT_FEEDBACK_MS,
@@ -120,6 +123,9 @@ function createPluginController({
   marqueeBatchSize = 2,
   canSendMarquee = () => true,
 }) {
+  let backendPref = DEFAULT_BACKEND;
+  let activeBackend = 'cli';
+
   const loadSnapshot =
     fetchSnapshot ||
     (fetchAgents
@@ -127,7 +133,26 @@ function createPluginController({
           const agents = await fetchAgents();
           return agents === null ? null : { agents, focus: null };
         }
-      : defaultFetchSnapshot);
+      : () => fetchSnapshotForBackend(backendPref));
+
+  const runFocusAgent = (agent) => {
+    if (!agent?.paneId) return Promise.resolve(false);
+    if (focusAgent) return focusAgent(agent.paneId);
+    return focusAgentForBackend(
+      agent.backend || activeBackend,
+      agent.paneId,
+      agent.terminalId || '',
+    );
+  };
+
+  const runSplitPane = (opts) =>
+    splitPane ? splitPane(opts) : splitPaneForBackend(activeBackend, opts);
+
+  const runClosePane = (paneId) =>
+    closePane ? closePane(paneId) : closePaneForBackend(activeBackend, paneId);
+
+  const runCreateWorktree = (opts) =>
+    createWorktree ? createWorktree(opts) : createWorktreeForBackend(activeBackend, opts);
   const slots = createSlotManager();
   const actionsByContext = new Map();
   const settingsByContext = new Map();
@@ -245,7 +270,7 @@ function createPluginController({
     inFlightByContext.add(context);
     let result;
     try {
-      result = await splitPane({
+      result = await runSplitPane({
         paneId: lastFocus.paneId,
         direction: config.direction,
         cwd: lastFocus.cwd || '',
@@ -267,7 +292,7 @@ function createPluginController({
     inFlightByContext.add(context);
     let result;
     try {
-      result = await closePane(paneId);
+      result = await runClosePane(paneId);
     } finally {
       inFlightByContext.delete(context);
     }
@@ -478,6 +503,7 @@ function createPluginController({
       lastFocus = null;
     } else {
       offline = false;
+      if (snapshot.backend) activeBackend = snapshot.backend;
       lastAgents = Array.isArray(snapshot.agents) ? snapshot.agents : [];
       lastFocus = snapshot.focus || null;
       if (Array.isArray(snapshot.paneIds)) {
@@ -514,7 +540,7 @@ function createPluginController({
     if (offline || !lastAgents) return;
     const { agent } = resolveOverflowAgent(context);
     if (agent?.paneId) {
-      await focusAgent(agent.paneId);
+      await runFocusAgent(agent);
     }
   }
 
@@ -560,13 +586,21 @@ function createPluginController({
     } else if (event === 'didReceiveGlobalSettings') {
       const nextStyle = normalizeStyle(payload?.settings?.style);
       const nextMarquee = Boolean(payload?.settings?.marquee);
-      if (nextStyle !== tileStyle || nextMarquee !== marqueeEnabled) {
+      const nextBackend = normalizeBackend(payload?.settings?.backend);
+      const styleOrMarqueeChanged = nextStyle !== tileStyle || nextMarquee !== marqueeEnabled;
+      const backendChanged = nextBackend !== backendPref;
+      if (styleOrMarqueeChanged || backendChanged) {
         tileStyle = nextStyle;
         marqueeEnabled = nextMarquee;
+        backendPref = nextBackend;
         marqueeTickByContext.clear();
         marqueeCursor = 0;
         syncMarqueeTimer();
-        if (lastAgents !== null) renderAll();
+        if (backendChanged) {
+          await refresh();
+        } else if (lastAgents !== null) {
+          renderAll();
+        }
       }
     } else if (event === 'willDisappear') {
       const action = actionsByContext.get(context);
@@ -593,14 +627,14 @@ function createPluginController({
 
       if (action === ACTION_TRIAGE) {
         const agent = getTriageAgents(lastAgents)[0];
-        if (agent?.paneId) await focusAgent(agent.paneId);
+        if (agent?.paneId) await runFocusAgent(agent);
         return;
       }
 
       if (action === ACTION_SUMMARY) {
         const triage = getTriageAgents(lastAgents)[0];
         const target = triage || lastAgents[0];
-        if (target?.paneId) await focusAgent(target.paneId);
+        if (target?.paneId) await runFocusAgent(target);
         return;
       }
 
@@ -632,11 +666,12 @@ function createPluginController({
         inFlightByContext.add(context);
         let result;
         try {
-          result = await createWorktree({
+          result = await runCreateWorktree({
             workspaceId: lastFocus.workspaceId || '',
             cwd: lastFocus.cwd || '',
             base: config.base,
             focus: config.focus,
+            target: config.target,
           });
         } finally {
           inFlightByContext.delete(context);
@@ -669,7 +704,7 @@ function createPluginController({
 
       const agent = slots.resolveAgent(context, lastAgents);
       if (agent?.paneId) {
-        await focusAgent(agent.paneId);
+        await runFocusAgent(agent);
       }
     } else if (event === 'keyUp') {
       const action = actionsByContext.get(context) || resolveAction(msg.action);
