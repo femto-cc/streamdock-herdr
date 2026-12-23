@@ -74,6 +74,13 @@
       <option value="jumbo">Jumbo — High-Contrast Marquee</option>
     </select>
   </div>
+  <div class="row">
+    <label for="marquee">Long Labels</label>
+    <select id="marquee">
+      <option value="wrap">Fit / wrap</option>
+      <option value="scroll">Scroll (marquee)</option>
+    </select>
+  </div>
   <div class="hint">Applies to all Herdr keys.</div>
 
   <div id="split-section" class="section" hidden>
@@ -133,6 +140,7 @@
     let currentAction = '';
 
     const styleEl = document.getElementById('style');
+    const marqueeEl = document.getElementById('marquee');
     const splitSection = document.getElementById('split-section');
     const splitDirectionEl = document.getElementById('split-direction');
     const splitPresetEl = document.getElementById('split-preset');
@@ -214,7 +222,10 @@
           const msg = JSON.parse(evt.data);
           if (msg.event === 'didReceiveGlobalSettings') {
             const style = msg.payload?.settings?.style || 'herdr';
+            const marquee = Boolean(msg.payload?.settings?.marquee);
             styleEl.value = style;
+            marqueeEl.value = style === 'jumbo' || marquee ? 'scroll' : 'wrap';
+            marqueeEl.disabled = style === 'jumbo';
           } else if (msg.event === 'didReceiveSettings') {
             applyActionSettings(msg.payload?.settings);
           }
@@ -222,15 +233,24 @@
       };
     }
 
-    styleEl.addEventListener('change', () => {
+    function saveGlobalSettings() {
+      const isJumbo = styleEl.value === 'jumbo';
+      if (isJumbo) marqueeEl.value = 'scroll';
+      marqueeEl.disabled = isJumbo;
       if (websocket && websocket.readyState === WebSocket.OPEN) {
         websocket.send(JSON.stringify({
           event: 'setGlobalSettings',
           context: uuid,
-          payload: { style: styleEl.value },
+          payload: {
+            style: styleEl.value,
+            marquee: marqueeEl.value === 'scroll',
+          },
         }));
       }
-    });
+    }
+
+    styleEl.addEventListener('change', saveGlobalSettings);
+    marqueeEl.addEventListener('change', saveGlobalSettings);
 
     splitDirectionEl.addEventListener('change', saveActionSettings);
     splitPresetEl.addEventListener('change', () => {
