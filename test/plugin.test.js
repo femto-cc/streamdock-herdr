@@ -588,3 +588,74 @@ test('workflow tiles ignore duplicate presses while an operation is still in fli
   await Promise.all([first, second]);
   expect(calls).toBe(1);
 });
+
+test('double pressing Split Pane closes the pane it opened, and prunes tracked pane once gone', async () => {
+  vi.useFakeTimers();
+  try {
+    const sent = [];
+    const splitCalls = [];
+    const closeCalls = [];
+    let livePaneIds = ['w2:p1'];
+
+    const controller = createPluginController({
+      send: (msg) => sent.push(msg),
+      fetchSnapshot: async () => ({
+        agents: [],
+        paneIds: livePaneIds,
+        focus: {
+          paneId: 'w2:p1',
+          workspaceId: 'w2',
+          tabId: 'w2:t1',
+          cwd: '/Users/hpost/Code/streamdock-herdr',
+          workspaceLabel: 'streamdock-herdr',
+          isGitRepo: true,
+        },
+      }),
+      splitPane: async (opts) => {
+        splitCalls.push(opts);
+        const created = `w2:p${splitCalls.length + 8}`;
+        livePaneIds = [...livePaneIds, created];
+        return { ok: true, paneId: created };
+      },
+      closePane: async (paneId) => {
+        closeCalls.push(paneId);
+        livePaneIds = livePaneIds.filter((id) => id !== paneId);
+        return { ok: true };
+      },
+      doublePressMs: 300,
+      feedbackMs: 500,
+    });
+
+    await controller.handleMessage({
+      event: 'willAppear',
+      action: 'cc.femto.streamdock.herdr.split',
+      context: 'ctx-split',
+      payload: { settings: { direction: 'right', preset: 'hunk', focus: true } },
+    });
+    await controller.refresh();
+
+    // First single press splits immediately (no tracked pane yet) -> opens w2:p9
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    expect(splitCalls).toHaveLength(1);
+    expect(closeCalls).toEqual([]);
+
+    // Double press within 300ms closes w2:p9 without triggering another split
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    await vi.advanceTimersByTimeAsync(150);
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    expect(closeCalls).toEqual(['w2:p9']);
+    expect(splitCalls).toHaveLength(1);
+
+    // After closing, next single press splits immediately again -> opens w2:p10
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    expect(splitCalls).toHaveLength(2);
+
+    // If user closes w2:p10 manually in Herdr, refresh prunes it so next press splits immediately
+    livePaneIds = ['w2:p1'];
+    await controller.refresh();
+    await controller.handleMessage({ event: 'keyDown', context: 'ctx-split', payload: {} });
+    expect(splitCalls).toHaveLength(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
