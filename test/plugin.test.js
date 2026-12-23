@@ -187,7 +187,7 @@ test('triage tile focuses top WAIT/ERR agent and renders ALL CLEAR when none nee
   ];
   await controller.refresh();
   const img2 = sent.filter((m) => m.event === 'setImage').at(-1);
-  expect(decodeDataUri(img2.payload.image)).toContain('ALL CLEAR');
+  expect(decodeDataUri(img2.payload.image)).toMatch(/ALL[\s\S]*CLEAR/);
 
   await controller.handleMessage({ event: 'keyDown', context: 'ctx-triage', payload: {} });
   expect(focused).toEqual(['w1:p1']);
@@ -705,7 +705,7 @@ test('agent slot flashes twice when transitioning into DONE or WAIT, but not on 
     const initialSvg = decodeDataUri(
       sent.filter((m) => m.event === 'setImage' && m.context === 'ctx-1').at(-1).payload.image,
     );
-    expect(initialSvg).not.toContain('fill-opacity="0.32"');
+    expect(initialSvg).not.toContain('fill-opacity="0.72"');
 
     // Transition WAIT -> RUN -> DONE triggers 2x flash (ON -> OFF -> ON -> OFF)
     status = 'RUN';
@@ -719,16 +719,16 @@ test('agent slot flashes twice when transitioning into DONE or WAIT, but not on 
       );
 
     // Pulse 1 ON
-    expect(getLastSvg()).toContain('fill-opacity="0.32"');
+    expect(getLastSvg()).toContain('fill-opacity="0.72"');
     // Pulse 1 OFF
     await vi.advanceTimersByTimeAsync(150);
-    expect(getLastSvg()).not.toContain('fill-opacity="0.32"');
+    expect(getLastSvg()).not.toContain('fill-opacity="0.72"');
     // Pulse 2 ON
     await vi.advanceTimersByTimeAsync(150);
-    expect(getLastSvg()).toContain('fill-opacity="0.32"');
+    expect(getLastSvg()).toContain('fill-opacity="0.72"');
     // Pulse 2 OFF
     await vi.advanceTimersByTimeAsync(150);
-    expect(getLastSvg()).not.toContain('fill-opacity="0.32"');
+    expect(getLastSvg()).not.toContain('fill-opacity="0.72"');
   } finally {
     vi.useRealTimers();
   }

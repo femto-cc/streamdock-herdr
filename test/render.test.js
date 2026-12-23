@@ -87,7 +87,7 @@ test('supports all eight tile styles with distinct SVG outputs and renderKeys', 
 });
 
 test('renders triage and overflow empty states and badge overlays', () => {
-  expect(renderTileSvg(null, 0, false, 'herdr', { mode: 'triage' })).toContain('ALL CLEAR');
+  expect(renderTileSvg(null, 0, false, 'herdr', { mode: 'triage' })).toMatch(/ALL[\s\S]*CLEAR/);
   expect(renderTileSvg(null, 0, false, 'herdr', { mode: 'overflow' })).toContain('OVERFLOW');
 
   const agent = {
@@ -107,7 +107,7 @@ test('renders triage and overflow empty states and badge overlays', () => {
   expect(svg).toContain('#F97316');
 
   const flashed = renderTileSvg(agent, 1, false, 'herdr', { flash: true });
-  expect(flashed).toContain('fill-opacity="0.32"');
+  expect(flashed).toContain('fill="#FFFFFF" fill-opacity="0.72"');
   expect(renderKey(agent, 1, false, 'herdr', { flash: true })).not.toBe(
     renderKey(agent, 1, false, 'herdr'),
   );

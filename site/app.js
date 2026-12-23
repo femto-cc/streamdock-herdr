@@ -186,7 +186,7 @@ const INITIAL_FLEET = [
 const VISIBLE_SLOTS = 3;
 
 const state = {
-  theme: 'herdr',
+  theme: 'flood',
   fleet: INITIAL_FLEET.map((a) => ({ ...a })),
   seqCounter: 50,
   overflowCursor: 0,
@@ -497,8 +497,12 @@ function renderTileShowcase() {
   );
   const overflowEmpty = renderTileSvg(null, 14, false, state.theme, { mode: 'overflow' });
 
-  const summaryActive = renderSummarySvg({ wait: 2, run: 4, done: 4, err: 1, total: 15 }, false);
-  const summaryOffline = renderSummarySvg(null, true);
+  const summaryActive = renderSummarySvg(
+    { wait: 2, run: 4, done: 4, err: 1, total: 15 },
+    false,
+    state.theme,
+  );
+  const summaryOffline = renderSummarySvg(null, true, state.theme);
 
   const splitHunk = renderWorkflowSvg(
     {

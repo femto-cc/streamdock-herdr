@@ -297,24 +297,134 @@ function renderEmpty(slot, style, options = null) {
   const stroke = style === 'crt' ? '#14532D' : '#1E293B';
 
   if (mode === 'triage') {
-    const fg = style === 'crt' ? '#4ADE80' : '#2DD4BF';
+    if (style === 'signal') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0D14"/>
+  <path d="M0 16 Q0 0 16 0 H128 Q144 0 144 16 V24 H0 Z" fill="#2DD4BF"/>
+  <text x="72" y="71" text-anchor="middle" fill="#2DD4BF" font-family="${FONT_SANS}" font-size="24" font-weight="900">ALL</text>
+  <text x="72" y="101" text-anchor="middle" fill="#F8FAFC" font-family="${FONT_SANS}" font-size="24" font-weight="900">CLEAR</text>
+  <rect x="20" y="130" width="104" height="7" rx="3.5" fill="#2DD4BF"/>
+</svg>`;
+    }
+    if (style === 'flood') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#042F2E"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#2DD4BF" stroke-width="3" opacity="0.7"/>
+  <text x="72" y="66" text-anchor="middle" fill="#2DD4BF" font-family="${FONT_SANS}" font-size="24" font-weight="900">ALL</text>
+  <text x="72" y="96" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="24" font-weight="900">CLEAR</text>
+</svg>`;
+    }
+    if (style === 'minimal') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="8" y="14" width="11" height="116" rx="5.5" fill="#2DD4BF"/>
+  <text x="81" y="66" text-anchor="middle" fill="#2DD4BF" font-family="${FONT_SANS}" font-size="22" font-weight="900">ALL</text>
+  <text x="81" y="94" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="22" font-weight="900">CLEAR</text>
+</svg>`;
+    }
+    if (style === 'pop') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#2DD4BF"/>
+  <text x="72" y="66" text-anchor="middle" fill="#042F2E" font-family="${FONT_SANS}" font-size="24" font-weight="900">ALL</text>
+  <text x="72" y="96" text-anchor="middle" fill="#042F2E" font-family="${FONT_SANS}" font-size="24" font-weight="900">CLEAR</text>
+</svg>`;
+    }
+    if (style === 'crt') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#040905"/>
+  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#166534" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#4ADE80" font-family="${FONT_MONO}" font-size="23" font-weight="900">ALL</text>
+  <text x="72" y="96" text-anchor="middle" fill="#4ADE80" font-family="${FONT_MONO}" font-size="23" font-weight="900">CLEAR</text>
+</svg>`;
+    }
+    if (style === 'neon') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#05050A"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#00F5D4" stroke-opacity="0.28" stroke-width="9"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#00F5D4" stroke-width="3.5"/>
+  <text x="72" y="66" text-anchor="middle" fill="#00F5D4" font-family="${FONT_SANS}" font-size="24" font-weight="900">ALL</text>
+  <text x="72" y="96" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="24" font-weight="900">CLEAR</text>
+</svg>`;
+    }
+    if (style === 'jumbo') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="10" y="10" width="124" height="8" rx="4" fill="#2DD4BF"/>
+  <text x="72" y="72" text-anchor="middle" fill="#2DD4BF" font-family="${FONT_SANS}" font-size="28" font-weight="900">ALL</text>
+  <text x="72" y="106" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="28" font-weight="900">CLEAR</text>
+</svg>`;
+    }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="${bg}"/>
-  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="${stroke}" stroke-width="2.5"/>
-  <circle cx="72" cy="48" r="14" fill="${fg}" fill-opacity="0.2" stroke="${fg}" stroke-width="3"/>
-  <path d="M65 48 L70 53 L80 43" fill="none" stroke="${fg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="72" y="94" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="16" font-weight="800">ALL CLEAR</text>
-  <text x="72" y="118" text-anchor="middle" fill="#64748B" font-family="${FONT_MONO}" font-size="14" font-weight="700">0 WAIT</text>
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#134E4A" stroke-width="3"/>
+  <text x="72" y="66" text-anchor="middle" fill="#2DD4BF" font-family="${FONT_MONO}" font-size="23" font-weight="800">ALL</text>
+  <text x="72" y="96" text-anchor="middle" fill="#F9FAFB" font-family="${FONT_MONO}" font-size="23" font-weight="800">CLEAR</text>
 </svg>`;
   }
 
   if (mode === 'overflow') {
-    const fg = style === 'crt' ? '#166534' : '#64748B';
+    if (style === 'signal') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#0A0D14"/>
+  <path d="M0 16 Q0 0 16 0 H128 Q144 0 144 16 V44 H0 Z" fill="#334155"/>
+  <text x="72" y="30" text-anchor="middle" fill="#E2E8F0" font-family="${FONT_SANS}" font-size="19" font-weight="900" letter-spacing="0.4">OVERFLOW</text>
+  <text x="72" y="104" text-anchor="middle" fill="#94A3B8" font-family="${FONT_SANS}" font-size="42" font-weight="900">+0</text>
+  <rect x="20" y="130" width="104" height="7" rx="3.5" fill="#475569"/>
+</svg>`;
+    }
+    if (style === 'flood') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#1E293B"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#64748B" stroke-width="3" opacity="0.7"/>
+  <text x="72" y="76" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="46" font-weight="900">+0</text>
+  <text x="72" y="114" text-anchor="middle" fill="#CBD5E1" font-family="${FONT_SANS}" font-size="21" font-weight="900">OVERFLOW</text>
+</svg>`;
+    }
+    if (style === 'minimal') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="8" y="14" width="11" height="116" rx="5.5" fill="#64748B"/>
+  <text x="81" y="74" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="42" font-weight="900">+0</text>
+  <text x="81" y="114" text-anchor="middle" fill="#94A3B8" font-family="${FONT_MONO}" font-size="18" font-weight="800">OVERFLOW</text>
+</svg>`;
+    }
+    if (style === 'pop') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#334155"/>
+  <text x="72" y="76" text-anchor="middle" fill="#F8FAFC" font-family="${FONT_SANS}" font-size="46" font-weight="900">+0</text>
+  <text x="72" y="114" text-anchor="middle" fill="#CBD5E1" font-family="${FONT_SANS}" font-size="21" font-weight="900">OVERFLOW</text>
+</svg>`;
+    }
+    if (style === 'crt') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#040905"/>
+  <rect x="4" y="4" width="136" height="136" rx="12" fill="none" stroke="#14532D" stroke-width="2.5"/>
+  <text x="72" y="76" text-anchor="middle" fill="#4ADE80" opacity="0.85" font-family="${FONT_MONO}" font-size="42" font-weight="900">+0</text>
+  <text x="72" y="114" text-anchor="middle" fill="#4ADE80" opacity="0.65" font-family="${FONT_MONO}" font-size="20" font-weight="800">OVERFLOW</text>
+</svg>`;
+    }
+    if (style === 'neon') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#05050A"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#64748B" stroke-opacity="0.28" stroke-width="9"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#64748B" stroke-width="3.5"/>
+  <text x="72" y="76" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="44" font-weight="900">+0</text>
+  <text x="72" y="114" text-anchor="middle" fill="#94A3B8" font-family="${FONT_MONO}" font-size="19" font-weight="800">OVERFLOW</text>
+</svg>`;
+    }
+    if (style === 'jumbo') {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+  <rect width="144" height="144" rx="16" fill="#000000"/>
+  <rect x="10" y="10" width="124" height="8" rx="4" fill="#64748B"/>
+  <text x="72" y="54" text-anchor="middle" fill="#94A3B8" font-family="${FONT_SANS}" font-size="21" font-weight="900">OVERFLOW</text>
+  <text x="72" y="114" text-anchor="middle" fill="#FFFFFF" font-family="${FONT_SANS}" font-size="46" font-weight="900">+0</text>
+</svg>`;
+    }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-  <rect width="144" height="144" rx="16" fill="${bg}"/>
-  <rect x="6" y="6" width="132" height="132" rx="12" fill="none" stroke="${stroke}" stroke-width="2" stroke-dasharray="6 4"/>
-  <text x="72" y="68" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="17" font-weight="800">OVERFLOW</text>
-  <text x="72" y="94" text-anchor="middle" fill="#475569" font-family="${FONT_MONO}" font-size="16" font-weight="700">+0</text>
+  <rect width="144" height="144" rx="16" fill="#0A0B0F"/>
+  <rect x="5" y="5" width="134" height="134" rx="13" fill="none" stroke="#334155" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="72" y="74" text-anchor="middle" fill="#E2E8F0" font-family="${FONT_MONO}" font-size="40" font-weight="800">+0</text>
+  <text x="72" y="112" text-anchor="middle" fill="#94A3B8" font-family="${FONT_MONO}" font-size="21" font-weight="800">OVERFLOW</text>
 </svg>`;
   }
 
@@ -605,14 +715,14 @@ function renderJumbo(agent, options = null) {
 function renderBadgeOverlay(badge, alert) {
   if (!badge) return '';
   const text = String(badge);
-  const w = Math.max(36, text.length * 10 + 16);
+  const w = Math.max(48, text.length * 13 + 20);
   const x = 136 - w;
   const bg = alert ? '#F97316' : '#0F172A';
   const stroke = alert ? '#FFEDD5' : '#475569';
   const fg = alert ? '#090D16' : '#F8FAFC';
   return `<g>
-    <rect x="${x}" y="8" width="${w}" height="24" rx="12" fill="${bg}" stroke="${stroke}" stroke-width="2"/>
-    <text x="${x + w / 2}" y="24" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="13" font-weight="900">${escapeXml(text)}</text>
+    <rect x="${x}" y="104" width="${w}" height="32" rx="16" fill="${bg}" stroke="${stroke}" stroke-width="2"/>
+    <text x="${x + w / 2}" y="126" text-anchor="middle" fill="${fg}" font-family="${FONT_MONO}" font-size="18" font-weight="900">${escapeXml(text)}</text>
   </g>`;
 }
 
@@ -636,9 +746,8 @@ function renderTileSvg(agent, slot, offline = false, style = DEFAULT_STYLE, opti
     svg = svg.replace('</svg>', `  ${overlay}\n</svg>`);
   }
   if (options?.flash) {
-    const flashColor = getStatusMeta(agent.status).color || '#FFFFFF';
-    const flashEl = `<rect width="144" height="144" rx="16" fill="${flashColor}" fill-opacity="0.32"/>
-  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FFFFFF" stroke-width="6"/>`;
+    const flashEl = `<rect width="144" height="144" rx="16" fill="#FFFFFF" fill-opacity="0.72"/>
+  <rect x="4" y="4" width="136" height="136" rx="13" fill="none" stroke="#FFFFFF" stroke-width="8"/>`;
     svg = svg.replace('</svg>', `  ${flashEl}\n</svg>`);
   }
   return svg;

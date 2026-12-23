@@ -31,7 +31,7 @@ const HUNK_DIFF_COMMAND = 'hunk diff --watch --wrap';
 const DEFAULT_LONG_PRESS_MS = 450;
 const DEFAULT_DOUBLE_PRESS_MS = 300;
 const DEFAULT_FEEDBACK_MS = 900;
-const DEFAULT_FLASH_STEP_MS = 160;
+const DEFAULT_FLASH_STEP_MS = 260;
 const FLASH_STATUSES = new Set(['WAIT', 'DONE', 'ERR']);
 
 function parseCliArgs(argv) {
